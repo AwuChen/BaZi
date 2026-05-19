@@ -1,0 +1,42 @@
+export { generateBaZiChart, generateBaZiChartJson } from "./bazi/chart-builder.js";
+export { resolveBirthDateTime, calculateAge, resolveTargetAge } from "./bazi/datetime.js";
+export { buildFutureSelfBundle, getPersonaVariant } from "./personas/variants.js";
+export {
+  buildChatSystemPrompt,
+  prepareFutureSelfChat,
+} from "./personas/prompts.js";
+export {
+  buildFullSystemContent,
+  getPromptStats,
+} from "./llm/assemble.js";
+export {
+  createChatSession,
+  FutureSelfChatSession,
+  buildInitialLLMRequest,
+  toOpenAIMessages,
+} from "./llm/session.js";
+export type {
+  ChatMessage,
+  LLMChatRequest,
+  OpenAIChatPayload,
+  AnthropicChatPayload,
+  LLMRequestMetadata,
+} from "./llm/types.js";
+export type { BirthInput, TargetAgeSpec } from "./types/birth-input.js";
+export type { BaZiChart, UsefulGodAnalysis, LuckPeriodReading } from "./types/chart.js";
+export type {
+  FutureSelfBundle,
+  PersonaVariant,
+  PersonaVariantId,
+  ChatSystemPrompt,
+} from "./types/persona.js";
+export {
+  getProviderRegistry,
+  resetProviderRegistry,
+  ProviderRegistry,
+  LLMProviderError,
+} from "./llm/providers/index.js";
+export type { LLMProviderId, LLMCompletionResult } from "./llm/providers/index.js";
+export type { LocationAnalysis, ResidencyVerdict } from "./types/location.js";
+export { analyzeLocation, formatLocationAnalysis } from "./bazi/location-analysis.js";
+export { BirthInputSchema } from "./types/birth-input.js";

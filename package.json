@@ -1,0 +1,35 @@
+{
+  "name": "futureyou_bazi",
+  "version": "0.1.0",
+  "description": "BaZi-powered future self chatbot — accurate Four Pillars chart generation and LLM persona prompts",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch --env-file=.env src/server/index.ts",
+    "start": "node --env-file=.env dist/server/index.js",
+    "example": "tsx examples/generate-future-self.ts",
+    "example:chat": "tsx examples/chat-session.ts",
+    "chart": "tsx examples/generate-future-self.ts"
+  },
+  "keywords": [
+    "bazi",
+    "four-pillars",
+    "chatbot",
+    "destiny"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "@4n6h4x0r/stem-branch": "^0.2.0",
+    "@hono/node-server": "^2.0.3",
+    "dotenv": "^17.4.2",
+    "hono": "^4.12.19",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.0",
+    "tsx": "^4.22.2",
+    "typescript": "^6.0.3"
+  }
+}
