@@ -13,9 +13,7 @@ const OUTPUT_DIR = join(import.meta.dirname, "output");
 const sampleInput = {
   birthDate: "1990-05-15",
   birthTime: "14:30",
-  timezone: "Asia/Taipei",
-  longitude: 121.565,
-  latitude: 25.033,
+  birthPlace: { nameEn: "Taipei" },
   gender: "male" as const,
   name: "Alex",
   hometown: { nameEn: "Taipei" },

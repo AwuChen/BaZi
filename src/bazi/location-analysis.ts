@@ -15,7 +15,7 @@ import {
   isHarmony,
   searchCities,
 } from "@4n6h4x0r/stem-branch";
-import type { BirthInput } from "../types/birth-input.js";
+import type { NormalizedBirthInput } from "./resolve-birth-place.js";
 import type { UsefulGodAnalysis, LuckPeriodReading } from "../types/chart.js";
 import type { LocationAnalysis, ResidencyVerdict } from "../types/location.js";
 
@@ -111,7 +111,18 @@ function detectTravelingHorse(pillars: FourPillars): string[] {
   return signals;
 }
 
-function resolveHometown(input: BirthInput): CityTimezone {
+function resolveHometown(input: NormalizedBirthInput): CityTimezone {
+  if (input.hometownResolved) {
+    return {
+      name: input.hometownResolved.name,
+      nameEn: input.hometownResolved.nameEn,
+      timezoneId: input.hometownResolved.timezone,
+      longitude: input.hometownResolved.longitude,
+      latitude: input.hometownResolved.latitude,
+      region: input.hometownResolved.region,
+    };
+  }
+
   if (input.hometown?.nameEn) {
     const match = searchCities(input.hometown.nameEn).find(
       (city) =>
@@ -222,7 +233,7 @@ function verdictLabel(verdict: ResidencyVerdict, hometown: CityTimezone): string
 }
 
 export function analyzeLocation(
-  input: BirthInput,
+  input: NormalizedBirthInput,
   pillars: FourPillars,
   dayMasterAnalysis: UsefulGodAnalysis,
   targetLuck: LuckPeriodReading,

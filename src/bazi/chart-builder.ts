@@ -37,6 +37,7 @@ import {
   targetCalendarYear,
 } from "./datetime.js";
 import { analyzeLocation, formatLocationAnalysis } from "./location-analysis.js";
+import { normalizeBirthInput } from "./resolve-birth-place.js";
 
 function findTargetLuckPeriod(
   periods: MajorLuckPeriod[],
@@ -212,7 +213,8 @@ export function generateBaZiChart(
   input: BirthInput,
   targetAgeSpec: TargetAgeSpec = { mode: "years_ahead", years: 40 },
 ): BaZiChart {
-  const resolved = resolveBirthDateTime(input);
+  const normalized = normalizeBirthInput(input);
+  const resolved = resolveBirthDateTime(normalized);
   const pillars = computeFourPillarsForBirth(resolved.trueSolarDate);
   const pillarReadings = buildPillarReadings(pillars);
   const elementBalance = normalizeElementPercentages(
@@ -220,7 +222,7 @@ export function generateBaZiChart(
   );
   const dayMasterAnalysis = analyzeDayMaster(pillars, pillarReadings, elementBalance);
 
-  const majorLuck = computeMajorLuckForBirth(resolved.trueSolarDate, input.gender);
+  const majorLuck = computeMajorLuckForBirth(resolved.trueSolarDate, normalized.gender);
   const currentAge = calculateAge(resolved.utcDate);
   const targetAge = resolveTargetAge(resolved.utcDate, targetAgeSpec);
   const targetYear = targetCalendarYear(resolved.utcDate, targetAge);
@@ -243,7 +245,7 @@ export function generateBaZiChart(
   );
 
   const locationAnalysis = analyzeLocation(
-    input,
+    normalized,
     pillars,
     dayMasterAnalysis,
     targetPeriod,
@@ -255,9 +257,11 @@ export function generateBaZiChart(
       birthLocal: resolved.localIso,
       birthUtc: resolved.utcDate.toISOString(),
       trueSolarTime: resolved.trueSolarDate.toISOString(),
+      birthPlace: normalized.birthPlaceResolved.nameEn,
       timezone: resolved.timezone,
       longitude: resolved.longitude,
-      gender: input.gender,
+      latitude: normalized.latitude,
+      gender: normalized.gender,
       currentAge,
       targetAge,
       targetYear,

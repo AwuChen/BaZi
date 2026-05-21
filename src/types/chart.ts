@@ -76,8 +76,10 @@ export interface BaZiChart {
     birthLocal: string;
     birthUtc: string;
     trueSolarTime: string;
+    birthPlace: string;
     timezone: string;
     longitude: number;
+    latitude: number;
     gender: "male" | "female";
     currentAge: number;
     targetAge: number;

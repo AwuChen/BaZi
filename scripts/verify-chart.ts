@@ -1,18 +1,13 @@
 import { generateBaZiChart } from "../src/bazi/chart-builder.js";
-import {
-  computeFourPillarsForBirth,
-  resolveBirthDateTime,
-} from "../src/bazi/datetime.js";
+import { computeFourPillarsForBirth, resolveBirthDateTime } from "../src/bazi/datetime.js";
+import { normalizeBirthInput } from "../src/bazi/resolve-birth-place.js";
 import { makeStemBranch } from "@4n6h4x0r/stem-branch";
 
 const input = {
   birthDate: "1997-12-30",
   birthTime: "15:29",
-  timezone: "Asia/Taipei",
-  longitude: 121.565,
-  latitude: 25.033,
+  birthPlace: { nameEn: "Taipei" },
   gender: "male" as const,
-  hometown: { nameEn: "Taipei" },
 };
 
 const expected = {
@@ -24,7 +19,8 @@ const expected = {
   usefulElements: ["木", "火"],
 };
 
-const resolved = resolveBirthDateTime(input);
+const normalized = normalizeBirthInput(input);
+const resolved = resolveBirthDateTime(normalized);
 const pillars = computeFourPillarsForBirth(resolved.trueSolarDate);
 const chart = generateBaZiChart(input);
 

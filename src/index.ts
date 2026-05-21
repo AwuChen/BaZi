@@ -1,4 +1,5 @@
 export { generateBaZiChart, generateBaZiChartJson } from "./bazi/chart-builder.js";
+export { normalizeBirthInput, findCity } from "./bazi/resolve-birth-place.js";
 export {
   resolveBirthDateTime,
   calculateAge,

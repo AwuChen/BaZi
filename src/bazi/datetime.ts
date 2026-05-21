@@ -7,6 +7,7 @@ import {
   type MajorLuckResult,
 } from "@4n6h4x0r/stem-branch";
 import type { BirthInput } from "../types/birth-input.js";
+import type { NormalizedBirthInput } from "./resolve-birth-place.js";
 
 /**
  * stem-branch encodes true solar wall-clock in the UTC fields of the Date
@@ -45,7 +46,7 @@ export interface ResolvedBirthDateTime {
   longitude: number;
 }
 
-export function resolveBirthDateTime(input: BirthInput): ResolvedBirthDateTime {
+export function resolveBirthDateTime(input: NormalizedBirthInput): ResolvedBirthDateTime {
   const [year, month, day] = input.birthDate.split("-").map(Number);
   const [hour, minute] = input.birthTime.split(":").map(Number);
 

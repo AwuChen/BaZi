@@ -9,8 +9,7 @@ const prompt = prepareFutureSelfChat(
   {
     birthDate: "1990-05-15",
     birthTime: "14:30",
-    timezone: "Asia/Taipei",
-    longitude: 121.565,
+    birthPlace: { nameEn: "Taipei" },
     gender: "male",
     name: "Alex",
   },
