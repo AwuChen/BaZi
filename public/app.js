@@ -115,7 +115,7 @@ function renderChart(data) {
   $("#elements-card").innerHTML = `
     <h4>Elements 五行</h4>
     ${chart.elementBalance
-      .map((e) => `<p>${e.element}: ${e.score.toFixed(1)}</p>`)
+      .map((e) => `<p>${e.element}: ${e.percentage ?? 0}%</p>`)
       .join("")}
   `;
 

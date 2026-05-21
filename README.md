@@ -1,5 +1,23 @@
 # FutureYou BaZi
 
+BaZi-powered **future self** product — v1 chatbot on `main`, **v2 manifestation report** on branch `v2`.
+
+## v2 direction (branch `v2`)
+
+Report-first, shareable manifestation experience (~¥9.9): peak-life K-line, potential score, you-in-your-future-home visuals, then chatbot upsell with preset questions.
+
+| Doc | Purpose |
+|-----|---------|
+| [docs/V2_PRODUCT_SPEC.md](docs/V2_PRODUCT_SPEC.md) | Full product spec from research session |
+| [docs/V2_RESEARCH_AGENDA.md](docs/V2_RESEARCH_AGENDA.md) | 3 research tracks before scale |
+| [docs/V2_CASE_STUDIES.md](docs/V2_CASE_STUDIES.md) | Awu + Spark persona fixtures |
+
+Code: `src/v2/` — report types + skeleton builder on top of existing BaZi engine.
+
+---
+
+## v1 (main)
+
 BaZi-powered **future self** chatbot foundation. Converts date/time of birth into a traditionally structured Four Pillars (八字) chart, then generates LLM-ready personas — including **best** and **worst** versions of your future self, plus aspect-specific paths (career, wealth, relationships, inner life, health).
 
 ## Why this approach

@@ -89,7 +89,7 @@ export function scoreElementBalance(
   const scores = new Map<Element, ElementScore>();
 
   for (const element of ["木", "火", "土", "金", "水"] as Element[]) {
-    scores.set(element, { element, score: 0, sources: [] });
+    scores.set(element, { element, score: 0, percentage: 0, sources: [] });
   }
 
   for (const reading of readings) {
@@ -124,7 +124,23 @@ export function scoreElementBalance(
     }
   }
 
-  return [...scores.values()].sort((a, b) => b.score - a.score);
+  return [...scores.values()]
+    .map((entry) => ({ ...entry, percentage: 0 }))
+    .sort((a, b) => b.score - a.score);
+}
+
+export function normalizeElementPercentages(
+  balance: ElementScore[],
+): ElementScore[] {
+  const total = balance.reduce((sum, entry) => sum + entry.score, 0);
+  if (total <= 0) {
+    return balance;
+  }
+
+  return balance.map((entry) => ({
+    ...entry,
+    percentage: Math.round((entry.score / total) * 100),
+  }));
 }
 
 export function analyzeDayMaster(
@@ -191,6 +207,18 @@ export function analyzeDayMaster(
 
   strengthScore += companionSupport - officerWealthDrain * 0.5;
   strengthScore += (supportScore - drainScore) * 0.2;
+
+  const monthStemTenGod = readings.find((r) => r.position === "month")?.stemTenGod;
+  if (
+    ["囚", "死"].includes(seasonal.label) &&
+    monthStemTenGod &&
+    ["七殺", "正官"].includes(monthStemTenGod)
+  ) {
+    strengthScore -= 2;
+    reasons.push(
+      `Month pillar ${monthStemTenGod} while day master is ${seasonal.label} — classic weak-day-master signal`,
+    );
+  }
 
   if (companionSupport > 0) {
     reasons.push(`Found ${companionSupport} supporting stem(s) (比劫/印) in chart`);

@@ -1,8 +1,6 @@
 import {
   BRANCH_ELEMENT,
   STEM_ELEMENT,
-  computeFourPillars,
-  computeMajorLuck,
   getAlmanacFlags,
   getTenRelation,
   isClash,
@@ -26,11 +24,14 @@ import {
   analyzeDayMaster,
   branchTenGod,
   buildPillarReadings,
+  normalizeElementPercentages,
   scoreElementBalance,
   summarizeUsefulGods,
 } from "./day-master-analysis.js";
 import {
   calculateAge,
+  computeFourPillarsForBirth,
+  computeMajorLuckForBirth,
   resolveBirthDateTime,
   resolveTargetAge,
   targetCalendarYear,
@@ -173,7 +174,7 @@ function formatPillarSummary(chart: Omit<BaZiChart, "chartSummary">): string {
   });
 
   const elementLine = chart.elementBalance
-    .map((entry) => `${ELEMENT_ENGLISH[entry.element]} ${entry.score.toFixed(1)}`)
+    .map((entry) => `${ELEMENT_ENGLISH[entry.element]} ${entry.percentage}%`)
     .join(" | ");
 
   const luck = chart.luckCycles.targetPeriod;
@@ -212,12 +213,14 @@ export function generateBaZiChart(
   targetAgeSpec: TargetAgeSpec = { mode: "years_ahead", years: 40 },
 ): BaZiChart {
   const resolved = resolveBirthDateTime(input);
-  const pillars = computeFourPillars(resolved.trueSolarDate);
+  const pillars = computeFourPillarsForBirth(resolved.trueSolarDate);
   const pillarReadings = buildPillarReadings(pillars);
-  const elementBalance = scoreElementBalance(pillars, pillarReadings);
+  const elementBalance = normalizeElementPercentages(
+    scoreElementBalance(pillars, pillarReadings),
+  );
   const dayMasterAnalysis = analyzeDayMaster(pillars, pillarReadings, elementBalance);
 
-  const majorLuck = computeMajorLuck(resolved.trueSolarDate, input.gender);
+  const majorLuck = computeMajorLuckForBirth(resolved.trueSolarDate, input.gender);
   const currentAge = calculateAge(resolved.utcDate);
   const targetAge = resolveTargetAge(resolved.utcDate, targetAgeSpec);
   const targetYear = targetCalendarYear(resolved.utcDate, targetAge);
@@ -244,7 +247,7 @@ export function generateBaZiChart(
     pillars,
     dayMasterAnalysis,
     targetPeriod,
-    resolved.trueSolarDate,
+    resolved.pillarDate,
   );
 
   const chartWithoutSummary: Omit<BaZiChart, "chartSummary"> = {

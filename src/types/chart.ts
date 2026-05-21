@@ -32,6 +32,7 @@ export type DayMasterStrength = "strong" | "weak" | "balanced";
 export interface ElementScore {
   element: Element;
   score: number;
+  percentage: number;
   sources: string[];
 }
 
