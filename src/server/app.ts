@@ -159,6 +159,7 @@ export function createApp() {
 
   app.use("/app.js", serveStatic({ root: publicDir }));
   app.use("/styles.css", serveStatic({ root: publicDir }));
+  app.use("/v2/*", serveStatic({ root: publicDir }));
 
   return app;
 }

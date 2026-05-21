@@ -46,14 +46,9 @@ function readBirthInput(form) {
     name: form.name.value.trim() || undefined,
     birthDate: form.birthDate.value,
     birthTime: form.birthTime.value,
-    timezone: form.timezone.value,
-    longitude: Number(form.longitude.value),
     gender: form.gender.value,
+    birthPlace: { nameEn: form.birthPlaceSearch.value.trim() },
   };
-
-  if (form.latitude.value) {
-    input.latitude = Number(form.latitude.value);
-  }
 
   const hometown = form.hometownSearch.value.trim();
   if (hometown) {
@@ -81,7 +76,7 @@ function renderChart(data) {
   const meta = chart.meta;
 
   $("#chart-meta").textContent =
-    `Age ${meta.currentAge} today → future self at age ${meta.targetAge} (≈ ${meta.targetYear}) · True solar time applied`;
+    `Born in ${meta.birthPlace ?? "—"} · age ${meta.currentAge} today → future self at ${meta.targetAge} (≈ ${meta.targetYear}) · true solar time applied`;
 
   const positions = ["year", "month", "day", "hour"];
   const labels = { year: "Year 年", month: "Month 月", day: "Day 日", hour: "Hour 時" };
@@ -115,7 +110,7 @@ function renderChart(data) {
   $("#elements-card").innerHTML = `
     <h4>Elements 五行</h4>
     ${chart.elementBalance
-      .map((e) => `<p>${e.element}: ${e.score.toFixed(1)}</p>`)
+      .map((e) => `<p>${e.element}: ${e.percentage ?? 0}%</p>`)
       .join("")}
   `;
 
@@ -367,9 +362,10 @@ async function loadCitySuggestions() {
 }
 
 const hometownInput = document.querySelector("[name=hometownSearch]");
-if (hometownInput) {
-  hometownInput.addEventListener("input", async () => {
-    const q = hometownInput.value.trim();
+const birthPlaceInput = document.querySelector("[name=birthPlaceSearch]");
+for (const input of [birthPlaceInput, hometownInput].filter(Boolean)) {
+  input.addEventListener("input", async () => {
+    const q = input.value.trim();
     if (q.length < 2) return;
     const data = await api(`/api/cities?q=${encodeURIComponent(q)}`);
     $("#city-list").innerHTML = data.cities

@@ -1,5 +1,13 @@
 export { generateBaZiChart, generateBaZiChartJson } from "./bazi/chart-builder.js";
-export { resolveBirthDateTime, calculateAge, resolveTargetAge } from "./bazi/datetime.js";
+export { normalizeBirthInput, findCity } from "./bazi/resolve-birth-place.js";
+export {
+  resolveBirthDateTime,
+  calculateAge,
+  resolveTargetAge,
+  computeFourPillarsForBirth,
+  computeMajorLuckForBirth,
+  trueSolarToPillarDate,
+} from "./bazi/datetime.js";
 export { buildFutureSelfBundle, getPersonaVariant } from "./personas/variants.js";
 export {
   buildChatSystemPrompt,

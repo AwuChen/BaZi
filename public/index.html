@@ -50,22 +50,29 @@
             Time of birth
             <input name="birthTime" type="time" required />
           </label>
-          <label>
-            Timezone
-            <select name="timezone" required>
-              <option value="Asia/Taipei">Asia/Taipei</option>
-              <option value="Asia/Shanghai">Asia/Shanghai</option>
-              <option value="Asia/Hong_Kong">Asia/Hong_Kong</option>
-              <option value="Asia/Singapore">Asia/Singapore</option>
-              <option value="America/Los_Angeles">America/Los_Angeles</option>
-              <option value="America/New_York">America/New_York</option>
-              <option value="Europe/London">Europe/London</option>
-              <option value="UTC">UTC</option>
-            </select>
+          <label class="wide">
+            Birthplace
+            <input
+              name="birthPlaceSearch"
+              type="text"
+              list="city-list"
+              placeholder="Taipei, London, Shanghai…"
+              value="Taipei"
+              required
+              autocomplete="off"
+            />
+            <datalist id="city-list"></datalist>
+            <span class="field-hint">Longitude, timezone & true solar time are derived from this city.</span>
           </label>
-          <label>
-            Longitude (° east)
-            <input name="longitude" type="number" step="0.001" value="121.565" required />
+          <label class="wide">
+            Hometown <span class="optional">if different from birthplace</span>
+            <input
+              name="hometownSearch"
+              type="text"
+              list="city-list"
+              placeholder="Same as birthplace"
+              autocomplete="off"
+            />
           </label>
           <label>
             Gender
@@ -73,22 +80,6 @@
               <option value="male">Male</option>
               <option value="female">Female</option>
             </select>
-          </label>
-          <label class="wide">
-            Hometown <span class="optional">for where-you-live predictions</span>
-            <input
-              name="hometownSearch"
-              type="text"
-              list="city-list"
-              placeholder="Taipei, London, Shanghai…"
-              value="Taipei"
-              autocomplete="off"
-            />
-            <datalist id="city-list"></datalist>
-          </label>
-          <label>
-            Birth latitude <span class="optional">optional</span>
-            <input name="latitude" type="number" step="0.001" placeholder="25.033" />
           </label>
           <fieldset class="target-age">
             <legend>Future self at</legend>
