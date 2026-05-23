@@ -12,6 +12,8 @@
     "example": "tsx examples/generate-future-self.ts",
     "example:chat": "tsx examples/chat-session.ts",
     "verify": "tsx scripts/verify-chart.ts",
+    "report": "tsx --env-file=.env scripts/generate-report.ts",
+    "compare": "tsx --env-file=.env scripts/compare-report.ts",
     "chart": "tsx examples/generate-future-self.ts"
   },
   "keywords": [

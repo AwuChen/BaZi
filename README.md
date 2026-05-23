@@ -1,5 +1,29 @@
 # FutureYou BaZi
 
+BaZi-powered **future self** product. Branch **`report-prompt`**: DOB → chart → **manifest report** (tune one system prompt file).
+
+## Manifest report (report-prompt)
+
+```
+DOB → generateBaZiChart() → LLM + src/report/prompts/manifest.md → 10 sections
+```
+
+| Doc | Purpose |
+|-----|---------|
+| [docs/REPORT_SECTIONS.md](docs/REPORT_SECTIONS.md) | Section titles + improvement loop |
+| [docs/gold-reports/README.md](docs/gold-reports/README.md) | **ref-001** gold fixture + compare workflow |
+| [src/report/prompts/manifest.md](src/report/prompts/manifest.md) | **Edit this** to match Ta's gold reports |
+
+```bash
+npm run verify                    # ref-001 pillars: 丁丑 壬子 丙午 丙申
+npm run compare -- ref-001        # AI vs Ta gold → eval-runs/ref-001/latest/compare.md
+npm run report -- --dob 1997-12-30 --time 15:29 --place Taipei --gender male
+```
+
+---
+
+## v1 chat flow (still on this branch)
+
 BaZi-powered **future self** chatbot foundation. Converts date/time of birth into a traditionally structured Four Pillars (八字) chart, then generates LLM-ready personas — including **best** and **worst** versions of your future self, plus aspect-specific paths (career, wealth, relationships, inner life, health).
 
 ## Why this approach

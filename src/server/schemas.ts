@@ -41,5 +41,13 @@ export const ChatRequestSchema = z.object({
   maxTokens: z.number().int().min(64).max(4096).optional(),
 });
 
+export const ReportRequestSchema = z.object({
+  birthInput: BirthInputSchema,
+  reportType: z.enum(["manifest"]).optional(),
+  provider: z.enum(["openai", "anthropic"]).optional(),
+  model: z.string().optional(),
+});
+
 export type ChartRequest = z.infer<typeof ChartRequestSchema>;
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
+export type ReportRequest = z.infer<typeof ReportRequestSchema>;

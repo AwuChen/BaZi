@@ -48,3 +48,17 @@ export type { LLMProviderId, LLMCompletionResult } from "./llm/providers/index.j
 export type { LocationAnalysis, ResidencyVerdict } from "./types/location.js";
 export { analyzeLocation, formatLocationAnalysis } from "./bazi/location-analysis.js";
 export { BirthInputSchema } from "./types/birth-input.js";
+export {
+  generateManifestReport,
+  loadReportPrompt,
+  listReportPrompts,
+  MANIFEST_REPORT_SECTIONS,
+  MANIFEST_SECTION_TITLES,
+  REPORT_TYPES,
+} from "./report/index.js";
+export type {
+  GenerateReportResult,
+  ManifestSectionId,
+  ManifestSections,
+  ReportTypeId,
+} from "./report/index.js";

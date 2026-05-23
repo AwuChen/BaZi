@@ -15,10 +15,13 @@ import { LLMProviderError } from "../llm/providers/types.js";
 import {
   ChartRequestSchema,
   ChatRequestSchema,
+  ReportRequestSchema,
 } from "./schemas.js";
 import type { PersonaVariantId } from "../types/persona.js";
 import { DEFAULT_TARGET_AGE } from "../types/birth-input.js";
 import { searchCities } from "@4n6h4x0r/stem-branch";
+import { generateManifestReport } from "../report/generate-report.js";
+import { MANIFEST_SECTION_TITLES, REPORT_TYPES } from "../report/sections.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(__dirname, "../../public");
@@ -52,6 +55,40 @@ export function createApp() {
       timezoneId: city.timezoneId,
     }));
     return c.json({ cities });
+  });
+
+  app.get("/api/report-types", (c) => {
+    return c.json({
+      types: Object.values(REPORT_TYPES).map((t) => ({
+        id: t.id,
+        label: t.label,
+        promptFile: t.promptFile,
+        sections: t.sections.map((id) => ({
+          id,
+          title: MANIFEST_SECTION_TITLES[id],
+        })),
+      })),
+    });
+  });
+
+  app.post("/api/report", async (c) => {
+    try {
+      const body = ReportRequestSchema.parse(await c.req.json());
+      const report = await generateManifestReport(body.birthInput, {
+        reportType: body.reportType,
+        provider: body.provider,
+        model: body.model,
+      });
+      return c.json({ report });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return c.json({ error: error.issues[0]?.message ?? "Invalid request" }, 400);
+      }
+      if (error instanceof LLMProviderError) {
+        return c.json({ error: error.message }, 502);
+      }
+      throw error;
+    }
   });
 
   app.post("/api/chart", async (c) => {

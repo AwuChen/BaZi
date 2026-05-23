@@ -1,0 +1,82 @@
+{
+  "id": "ref-001",
+  "name": "Reference — verified chart",
+  "status": "draft",
+  "input": {
+    "birthDate": "1997-12-30",
+    "birthTime": "15:29",
+    "birthPlace": "Taipei",
+    "gender": "male",
+    "locale": "en"
+  },
+  "chartVerified": {
+    "pillars": "丁丑 壬子 丙午 丙申",
+    "dayMaster": "丙 (weak)",
+    "usefulGod": "火",
+    "tabooGod": "土",
+    "elements": "水 45%, 火 30%, 金 13%, 土 13%, 木 0%",
+    "currentAge": 28,
+    "currentLuck": "己酉 (28–37, unfavorable)",
+    "peakLuck": "丙午 (58–67, favorable) · 乙巳 (68–77, favorable)",
+    "primaryLocation": "New York",
+    "locationVerdict": "Split base — hometown ties remain, but primary life centered elsewhere"
+  },
+  "rejectExamples": [
+    "follow your heart and the universe will provide",
+    "you are a grounded soul destined for peaceful energy",
+    "your 用神 is 火 therefore...",
+    "peak at 35"
+  ],
+  "goldVariations": [
+    {
+      "id": "A",
+      "label": "chart-accurate draft — Ta to refine",
+      "preferred": true,
+      "sections": {
+        "peak_hook": "**Your chart doesn't peak in your thirties — it peaks in your early sixties.** The 丙午 decade (ages 58–67) is when fire finally feeds your weak 丙 day master. That's the window where visibility, judgment, and \"this is actually my life\" converge.",
+        "potential_score": "At 28 you're in 己酉 — earth presses on a fire day master you already need more of. Roughly **30% of your peak fire** is online now. This isn't the climb; it's storage. The real arc runs toward **58–67**, with a second strong chapter in 乙巳 right after.",
+        "future_home": "**New York** — not because it's random, but because your chart's residency line points abroad while Taipei stays in the story as origin, not headquarters. A place with vertical light, winter radiators, and walls you'd fill with photos once you're not moving every few years. You're in the frame — coat, coffee, keys by the door.",
+        "keywords": "late fire · abroad-centered · water-heavy chart · patience arc · judgment-not-labor",
+        "partner_sketch": "Someone steady who doesn't compete with your flame — **water that nourishes wood for your fire**, not earth that smothers. Likely through work, study, or a circle you're already orbiting abroad; less \"app romance,\" more introduced when you're already building somewhere.",
+        "career_lifestyle": "You earn through **judgment and visibility**, not volume labor. Writing, media, advising, investing — roles where one correct read matters more than hours logged. Remote-capable, city-connected, with income that scales when your fire luck arrives.",
+        "affirmation": "**It's okay that now feels heavy — you're in an earth decade on a fire chart.** Rest isn't quitting; it's not fighting 己酉 with brute force. Momentum returns when the 大运 turns toward fire.",
+        "disadvantage_flip": "Pattern: **earth and water weigh you down** (忌神 土, heavy 水 chart) — overthinking, dampened drive, feeling \"behind.\" Flip: that long runway builds depth; when 丙午 hits, you speak with authority younger peaks can't buy.",
+        "narrative": "You were born with a bright 丙 day master swimming in winter water — talent that's real but not always lit. Taipei roots you; the chart pulls your center **toward New York** and a life lived across places, not pinned to one office chair.\n\nThe next decades aren't a straight ramp. You're threading through 己酉 and 戊申 — unglamorous, useful, sometimes lonely. But the story isn't \"late bloomer as insult.\" It's **fire stored until the decade that can hold it.** By your 丙午 window you're not proving yourself; you're deploying a self that's been compiling for thirty years.\n\nYou don't need to manifest harder right now. You need to stay intact for the peak that's actually on your chart.",
+        "share_line": "My BaZi says peak at 62 not 32 — rude but weirdly calming."
+      }
+    },
+    {
+      "id": "B",
+      "label": "partner-forward (Ta fills)",
+      "sections": {
+        "peak_hook": "",
+        "potential_score": "",
+        "future_home": "",
+        "keywords": "",
+        "partner_sketch": "",
+        "career_lifestyle": "",
+        "affirmation": "",
+        "disadvantage_flip": "",
+        "narrative": "",
+        "share_line": ""
+      }
+    },
+    {
+      "id": "C",
+      "label": "affirmation-soft (Ta fills)",
+      "sections": {
+        "peak_hook": "",
+        "potential_score": "",
+        "future_home": "",
+        "keywords": "",
+        "partner_sketch": "",
+        "career_lifestyle": "",
+        "affirmation": "",
+        "disadvantage_flip": "",
+        "narrative": "",
+        "share_line": ""
+      }
+    }
+  ],
+  "scores": []
+}
