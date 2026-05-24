@@ -20,6 +20,11 @@ import {
 import type { PersonaVariantId } from "../types/persona.js";
 import { DEFAULT_TARGET_AGE } from "../types/birth-input.js";
 import { searchCities } from "@4n6h4x0r/stem-branch";
+import { generateManifestationReport } from "../manifestation/generate.js";
+import {
+  MANIFESTATION_SECTIONS,
+  SECTION_TITLES,
+} from "../manifestation/sections.js";
 import { generateManifestReport } from "../report/generate-report.js";
 import { MANIFEST_SECTION_TITLES, REPORT_TYPES } from "../report/sections.js";
 
@@ -59,23 +64,43 @@ export function createApp() {
 
   app.get("/api/report-types", (c) => {
     return c.json({
-      types: Object.values(REPORT_TYPES).map((t) => ({
-        id: t.id,
-        label: t.label,
-        promptFile: t.promptFile,
-        sections: t.sections.map((id) => ({
-          id,
-          title: MANIFEST_SECTION_TITLES[id],
+      types: [
+        {
+          id: "manifestation",
+          label: "Manifestation Report — 全盛时期 · 8 Categories",
+          promptFile: "src/manifestation/prompts/system.md",
+          sections: MANIFESTATION_SECTIONS.map((id) => ({
+            id,
+            title: SECTION_TITLES[id],
+          })),
+        },
+        ...Object.values(REPORT_TYPES).map((t) => ({
+          id: t.id,
+          label: t.label,
+          promptFile: t.promptFile,
+          sections: t.sections.map((id) => ({
+            id,
+            title: MANIFEST_SECTION_TITLES[id],
+          })),
         })),
-      })),
+      ],
     });
   });
 
   app.post("/api/report", async (c) => {
     try {
       const body = ReportRequestSchema.parse(await c.req.json());
+      if (body.reportType === "manifest" || body.reportType === undefined) {
+        const report = await generateManifestationReport(body.birthInput, {
+          survey: body.survey,
+          provider: body.provider,
+          model: body.model,
+        });
+        return c.json({ report });
+      }
       const report = await generateManifestReport(body.birthInput, {
         reportType: body.reportType,
+        survey: body.survey,
         provider: body.provider,
         model: body.model,
       });

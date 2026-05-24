@@ -1,6 +1,6 @@
 import type { ChatSystemPrompt } from "../types/persona.js";
 
-const CHART_SECTION_HEADER = "# Full BaZi Chart Reference";
+const CHART_SECTION_HEADER = "# Tri-System Chart Reference (八字 · 西方 · 吠陀 · 问卷)";
 
 type SystemPromptParts = Pick<
   ChatSystemPrompt,

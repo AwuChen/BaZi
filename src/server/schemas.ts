@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BirthInputSchema } from "../types/birth-input.js";
+import { SurveyInputSchema } from "../types/survey-input.js";
 
 export const TargetAgeSpecSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("years_ahead"), years: z.number().int().min(1).max(80) }),
@@ -44,6 +45,7 @@ export const ChatRequestSchema = z.object({
 export const ReportRequestSchema = z.object({
   birthInput: BirthInputSchema,
   reportType: z.enum(["manifest"]).optional(),
+  survey: SurveyInputSchema.optional(),
   provider: z.enum(["openai", "anthropic"]).optional(),
   model: z.string().optional(),
 });

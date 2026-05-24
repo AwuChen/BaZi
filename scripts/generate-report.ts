@@ -8,7 +8,12 @@
 
 import { writeFileSync } from "node:fs";
 import { generateManifestReport } from "../src/report/generate-report.js";
-import { loadGoldFixture, fixtureToBirthInput } from "../src/report/gold-fixture.js";
+import {
+  loadGoldFixture,
+  fixtureToBirthInput,
+  fixtureToSurvey,
+} from "../src/report/gold-fixture.js";
+import { peakOverridesFromChartVerified } from "../src/report/peak-synthesis.js";
 import { MANIFEST_REPORT_SECTIONS, MANIFEST_SECTION_TITLES } from "../src/report/sections.js";
 
 function arg(flag: string): string | undefined {
@@ -19,11 +24,15 @@ function arg(flag: string): string | undefined {
 async function main(): Promise<void> {
   const fixtureId = arg("--fixture");
   let birthInput;
+  let survey;
+  let peakOverrides;
   let label = "";
 
   if (fixtureId) {
     const fixture = loadGoldFixture(fixtureId);
     birthInput = fixtureToBirthInput(fixture);
+    survey = fixtureToSurvey(fixture);
+    peakOverrides = peakOverridesFromChartVerified(fixture.chartVerified);
     label = `${fixture.id} — ${fixture.name}`;
   } else {
     const dob = arg("--dob");
@@ -50,11 +59,11 @@ Gold:   docs/gold-reports/fixtures/
     };
   }
 
-  console.log(`Generating manifest report…`);
+  console.log(`Generating v3.2 manifest report (tri-system)…`);
   if (label) console.log(`Fixture: ${label}`);
   console.log(`Prompt: src/report/prompts/manifest.md\n`);
 
-  const result = await generateManifestReport(birthInput);
+  const result = await generateManifestReport(birthInput, { survey, peakOverrides });
 
   console.log(`Model: ${result.provider}/${result.model}`);
   console.log(`Age: ${result.meta.currentAge}\n`);

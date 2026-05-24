@@ -1,32 +1,26 @@
-import { generateBaZiChart } from "../bazi/chart-builder.js";
 import { buildFullSystemContent } from "../llm/assemble.js";
 import { getProviderRegistry } from "../llm/providers/index.js";
 import type { BirthInput } from "../types/birth-input.js";
+import type { SurveyInput } from "../types/survey-input.js";
+import { defaultSurvey } from "../types/survey-input.js";
+import {
+  buildReportInputBundle,
+  formatStructuredInput,
+} from "./build-input-bundle.js";
 import { loadReportPrompt } from "./load-prompt.js";
 import { parseManifestReport, missingSections } from "./parse-report.js";
 import type { GenerateReportOptions, GenerateReportResult } from "./types.js";
 import type { ReportTypeId } from "./sections.js";
 
-function buildUserMessage(birthInput: BirthInput, currentAge: number): string {
-  const place =
-    birthInput.birthPlace?.nameEn ??
-    birthInput.birthPlace?.name ??
-    "unknown";
+function buildUserMessage(bundle: ReturnType<typeof buildReportInputBundle>): string {
   return [
-    "Generate the full manifestation report for this person.",
+    "Generate the full v3.2 manifestation report (10 sections) for this person at their 全盛时期.",
     "",
-    `Birth date: ${birthInput.birthDate}`,
-    `Birth time: ${birthInput.birthTime} (local)`,
-    `Birthplace: ${place}`,
-    `Gender: ${birthInput.gender}`,
-    `Current age: ${currentAge}`,
-    birthInput.name ? `Name: ${birthInput.name}` : "",
+    formatStructuredInput(bundle),
     "",
-    "Use the BaZi chart appendix below your instructions.",
+    "Follow the tri-system synthesis workflow in your instructions.",
     "Return markdown with exactly the ### section headers specified.",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].join("\n");
 }
 
 export async function generateManifestReport(
@@ -34,12 +28,15 @@ export async function generateManifestReport(
   options: GenerateReportOptions = {},
 ): Promise<GenerateReportResult> {
   const reportType: ReportTypeId = options.reportType ?? "manifest";
-  const chart = generateBaZiChart(birthInput, { mode: "years_ahead", years: 0 });
+  const survey = options.survey ?? defaultSurvey();
+  const bundle = buildReportInputBundle(birthInput, survey, {
+    peakOverrides: options.peakOverrides,
+  });
   const { content: reportPrompt, file: promptFile } = loadReportPrompt(reportType);
 
   const system = buildFullSystemContent({
     systemPrompt: reportPrompt,
-    chartContext: chart.chartSummary,
+    chartContext: bundle.combinedSummary,
   });
 
   const registry = getProviderRegistry();
@@ -48,15 +45,10 @@ export async function generateManifestReport(
   const result = await registry.complete({
     provider,
     model: options.model ?? model,
-    maxTokens: 4096,
+    maxTokens: 8192,
     chat: {
       system,
-      messages: [
-        {
-          role: "user",
-          content: buildUserMessage(birthInput, chart.meta.currentAge),
-        },
-      ],
+      messages: [{ role: "user", content: buildUserMessage(bundle) }],
     },
   });
 
@@ -73,10 +65,10 @@ export async function generateManifestReport(
     promptFile,
     sections,
     rawMarkdown: result.content,
-    chartSummary: chart.chartSummary,
+    chartSummary: bundle.combinedSummary,
     meta: {
-      currentAge: chart.meta.currentAge,
-      birthLocal: chart.meta.birthLocal,
+      currentAge: bundle.currentAge,
+      birthLocal: `${birthInput.birthDate} ${birthInput.birthTime}`,
     },
     provider: result.provider,
     model: result.model,

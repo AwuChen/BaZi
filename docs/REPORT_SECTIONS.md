@@ -1,15 +1,15 @@
-# Manifest Report — Section Titles
+# Manifest Report — Section Titles (v3.2)
 
-> Branch: `report-prompt` · Flow: **DOB → BaZi chart → AI report**  
+> Branch: `v3.2` · Flow: **DOB + survey → tri-system charts → AI report**  
 > Tune output by editing **`src/report/prompts/manifest.md`** only.
 
 ## Pipeline
 
 ```
-Birth input (DOB, time, place, gender)
-    → generateBaZiChart()     [existing v1 engine]
-    → manifest.md system prompt + chart appendix
-    → LLM fills 10 sections
+Birth input + survey
+    → 八字 + 西方占星 + 吠陀占星 (structured appendix)
+    → manifest.md system prompt
+    → LLM fills 10 sections (Intro + A–I)
     → compare to Ta's gold · edit prompt · repeat
 ```
 
@@ -17,45 +17,40 @@ Birth input (DOB, time, place, gender)
 
 | # | ID | Title | What it answers |
 |---|-----|-------|-----------------|
-| 1 | `peak_hook` | **Peak hook** | Which age/year is my life peak? (from 大运) |
-| 2 | `potential_score` | **Potential score** | How much of my peak have I unlocked? Years to go? |
-| 3 | `future_home` | **Future home** | Where do I live? What does the home feel like? |
-| 4 | `keywords` | **Keywords** | 3–5 shareable tags |
-| 5 | `partner_sketch` | **Partner sketch** | Who fits? Where might we meet? |
-| 6 | `career_lifestyle` | **Career / lifestyle** | How do I work and earn? |
-| 7 | `affirmation` | **Affirmation** | Permission / this phase is temporary |
-| 8 | `disadvantage_flip` | **Disadvantage → flip** | One chart weakness → strength |
-| 9 | `narrative` | **Narrative** | 2–3 paragraph story |
-| 10 | `share_line` | **Share line** | One sentence to post |
+| 1 | `peak_era` | **全盛时期** | Tri-system peak window, % unlocked, gap-closers |
+| 2 | `personality` | **性格与心态** | Core temperament, contradictions, emotional patterns |
+| 3 | `temperament` | **气质与样貌** | First impression, aesthetic type, style/brands |
+| 4 | `home_city` | **房屋与城市** | Peak-era city, home details, surroundings |
+| 5 | `wealth` | **钱途与丰盛** | Income sources, ceiling, timing, challenges |
+| 6 | `career` | **天命事业** | Mission, edge, work mode, workplace scene |
+| 7 | `partner` | **伴侣与家庭** | Partner type, meeting context, family picture |
+| 8 | `spirit` | **精神与享受** | Real joy, nourishment, leisure personality |
+| 9 | `misunderstood` | **被误读的地方** | 3 misread traits → superpowers + strategies |
+| 10 | `ideal_day` | **日常一天** | Timeline narrative (morning → night) |
 
-## Prompt files (one per report type)
+## Prompt files
 
 | Type | File | When to use |
 |------|------|-------------|
-| `manifest` | `src/report/prompts/manifest.md` | Default — Ta's manifestation voice |
-
-Future types (same pattern, separate file):
-
-- `decision.md` — PhD / crossroads framing (Awu persona)
-- Add to `REPORT_TYPES` in `src/report/sections.ts`
+| `manifest` | `src/report/prompts/manifest.md` | v3.2 tri-system 全盛时期 report |
 
 ## Commands
 
 ```bash
-# CLI — generate report to terminal + optional file
+npm run verify
+npm run compare -- ref-001
+npm run compare -- ref-001 --suggest
+npm run report -- --fixture ref-001
 npm run report -- --dob 1997-12-30 --time 15:29 --place Taipei --gender male
-
-# API (with dev server)
-POST /api/report
-{ "birthInput": { "birthDate", "birthTime", "birthPlace", "gender" }, "reportType": "manifest" }
 ```
 
 ## Improving accuracy
 
-1. Ta writes gold answers for one DOB (all 10 sections).
-2. Run `npm run report` for same DOB.
-3. Diff section by section.
+1. Ta writes gold for one DOB (all 10 sections) in `docs/gold-reports/fixtures/`.
+2. Run `npm run compare -- ref-001`.
+3. Diff section by section in `eval-runs/ref-001/latest/compare.md`.
 4. Edit **`manifest.md`** — especially the "How to use the chart" table and Voice rules.
-5. Re-run until match.
+5. Optional: `--suggest` for AI-proposed instruction patches.
+6. Re-run until pass gate (overall ≥ 4, no section ≤ 2).
 
-No fine-tuning weights required for v1 of this loop — the system prompt **is** the product config.
+No fine-tuning weights — the system prompt **is** the product config.

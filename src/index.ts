@@ -62,3 +62,18 @@ export type {
   ManifestSections,
   ReportTypeId,
 } from "./report/index.js";
+export {
+  generateManifestationReport,
+  buildManifestationBundle,
+  parseManifestationReport,
+  MANIFESTATION_SECTIONS,
+  SECTION_TITLES,
+  synthesizePeakEra,
+  compileManifestationCharts,
+} from "./manifestation/index.js";
+export type {
+  ManifestationBundle,
+  PeakEraSynthesis,
+  GenerateManifestationOptions,
+  GenerateManifestationResult,
+} from "./manifestation/index.js";

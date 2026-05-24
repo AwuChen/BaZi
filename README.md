@@ -2,17 +2,17 @@
 
 BaZi-powered **future self** product. Branch **`report-prompt`**: DOB → chart → **manifest report** (tune one system prompt file).
 
-## Manifest report (report-prompt)
+## Manifest report (v3.2)
 
 ```
-DOB → generateBaZiChart() → LLM + src/report/prompts/manifest.md → 10 sections
+DOB + survey → 八字 + Western + Vedic → LLM + manifest.md → 10 sections
 ```
 
 | Doc | Purpose |
 |-----|---------|
 | [docs/REPORT_SECTIONS.md](docs/REPORT_SECTIONS.md) | Section titles + improvement loop |
 | [docs/gold-reports/README.md](docs/gold-reports/README.md) | **ref-001** gold fixture + compare workflow |
-| [src/report/prompts/manifest.md](src/report/prompts/manifest.md) | **Edit this** to match Ta's gold reports |
+| [src/report/prompts/manifest.md](src/report/prompts/manifest.md) | **Edit this** — tri-system 全盛时期 prompt |
 
 ```bash
 npm run verify                    # ref-001 pillars: 丁丑 壬子 丙午 丙申

@@ -17,11 +17,14 @@ export {
   missingSections,
 } from "./parse-report.js";
 export { generateManifestReport } from "./generate-report.js";
+export { buildReportInputBundle, formatStructuredInput } from "./build-input-bundle.js";
+export type { ReportInputBundle } from "./format-input.js";
 export type { GenerateReportOptions, GenerateReportResult } from "./types.js";
 export {
   loadGoldFixture,
   listGoldFixtures,
   fixtureToBirthInput,
+  fixtureToSurvey,
   getPreferredGold,
 } from "./gold-fixture.js";
 export type { GoldFixture } from "./gold-fixture.js";

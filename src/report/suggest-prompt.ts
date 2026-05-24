@@ -9,7 +9,7 @@ import {
 export interface PromptPatchSuggestion {
   reportSection: ManifestSectionId;
   reportSectionTitle: string;
-  promptTarget: "chart_table_row" | "voice_do" | "voice_dont";
+  promptTarget: "chart_table_row" | "section_spec" | "voice_do" | "voice_dont";
   /** Always from manifest.md — never from AI/gold output */
   currentText: string;
   /** New instruction text for that prompt location */
@@ -31,6 +31,12 @@ export interface RejectedSuggestion {
 export interface SuggestPromptPatchResult {
   accepted: PromptPatchSuggestion[];
   rejected: RejectedSuggestion[];
+  /** Present when --suggest ran but nothing to apply */
+  diagnostics?: {
+    gapsAnalyzed: Array<{ id: ManifestSectionId; title: string; overlap: number }>;
+    rawSuggestionCount: number;
+    unknownSectionIds: string[];
+  };
 }
 
 export interface SuggestPromptPatchInput {
@@ -57,20 +63,47 @@ interface LlmSuggestionResponse {
 }
 
 const SECTION_TO_TABLE_LABEL: Record<ManifestSectionId, string> = {
-  peak_hook: "**Peak hook**",
-  potential_score: "**Potential score**",
-  future_home: "**Future home**",
-  keywords: "**Keywords**",
-  partner_sketch: "**Partner sketch**",
-  career_lifestyle: "**Career / lifestyle**",
-  affirmation: "**Affirmation**",
-  disadvantage_flip: "**Disadvantage → flip**",
-  narrative: "**Narrative**",
-  share_line: "**Share line**",
+  peak_era: "**全盛时期**",
+  personality: "**性格与心态**",
+  temperament: "**气质与样貌**",
+  home_city: "**房屋与城市**",
+  wealth: "**钱途与丰盛**",
+  career: "**天命事业**",
+  partner: "**伴侣与家庭**",
+  spirit: "**精神与享受**",
+  misunderstood: "**被误读的地方**",
+  ideal_day: "**日常一天**",
 };
 
 const INSTRUCTION_VERBS =
-  /\b(list|pick|name|scan|read|use|state|compare|frame|add|never|do not|don't|must|should|require|avoid|if|when|open with|translate|derive|pick peak|identify)\b/i;
+  /\b(list|pick|name|scan|read|use|state|compare|frame|add|never|do not|don't|must|should|require|avoid|if|when|open with|translate|derive|pick peak|identify|cross-reference|synthesize)\b|必须|禁止|不要|需要|列出|使用|命名|要求|不得|务必|交叉验证|综合/i;
+
+const SECTION_ID_ALIASES: Record<string, ManifestSectionId> = {
+  peak_era: "peak_era",
+  peak_hook: "peak_era",
+  "全盛时期": "peak_era",
+  personality: "personality",
+  "性格与心态": "personality",
+  temperament: "temperament",
+  "气质与样貌": "temperament",
+  home_city: "home_city",
+  "房屋与城市": "home_city",
+  future_home: "home_city",
+  wealth: "wealth",
+  "钱途与丰盛": "wealth",
+  career: "career",
+  "天命事业": "career",
+  partner: "partner",
+  "伴侣与家庭": "partner",
+  spirit: "spirit",
+  "精神与享受": "spirit",
+  misunderstood: "misunderstood",
+  "被误读的地方": "misunderstood",
+  ideal_day: "ideal_day",
+  "日常一天": "ideal_day",
+};
+
+const SECTIONS_WITH_SPEC_BLOCK = new Set<ManifestSectionId>(["personality"]);
 
 const REPORT_PROSE_PATTERNS = [
   /^(\*\*)?your (chart|peak|journey|life|partner|home)/i,
@@ -95,6 +128,47 @@ export function extractChartTableCell(
     ),
   );
   return rowMatch?.[1]?.trim();
+}
+
+/** Extract § section spec block (e.g. §性格与心态) when present */
+export function extractSectionSpecBlock(
+  manifestContent: string,
+  sectionId: ManifestSectionId,
+): string | undefined {
+  const title = MANIFEST_SECTION_TITLES[sectionId];
+  const header = new RegExp(
+    `## §${title}\\s*—\\s*section spec\\s*([\\s\\S]*?)(?=\\n## |\\n---\\n\\n## How to use|$)`,
+  );
+  const match = manifestContent.match(header);
+  return match?.[1]?.trim();
+}
+
+export function extractPromptRule(
+  manifestContent: string,
+  sectionId: ManifestSectionId,
+): { text: string; target: PromptPatchSuggestion["promptTarget"] } {
+  if (SECTIONS_WITH_SPEC_BLOCK.has(sectionId)) {
+    const spec = extractSectionSpecBlock(manifestContent, sectionId);
+    if (spec) {
+      return { text: spec, target: "section_spec" };
+    }
+  }
+  const table = extractChartTableCell(manifestContent, sectionId);
+  return {
+    text: table ?? "(row not found in manifest.md)",
+    target: "chart_table_row",
+  };
+}
+
+function normalizeReportSectionId(raw: string): ManifestSectionId | undefined {
+  const key = raw.trim();
+  if (SECTION_ID_ALIASES[key]) return SECTION_ID_ALIASES[key];
+  const lower = key.toLowerCase();
+  if (SECTION_ID_ALIASES[lower]) return SECTION_ID_ALIASES[lower];
+  if (MANIFEST_REPORT_SECTIONS.includes(key as ManifestSectionId)) {
+    return key as ManifestSectionId;
+  }
+  return undefined;
 }
 
 function tokenSet(text: string): Set<string> {
@@ -127,8 +201,8 @@ export function validateSuggestedInstruction(
   if (text.length < 40) {
     return { valid: false, reason: "Too short — write a full instruction rule, not a phrase." };
   }
-  if (text.length > 900) {
-    return { valid: false, reason: "Too long — table cell should be concise instructions." };
+  if (text.length > 2500) {
+    return { valid: false, reason: "Too long — keep instruction rules concise." };
   }
 
   for (const pattern of REPORT_PROSE_PATTERNS) {
@@ -182,16 +256,20 @@ export async function suggestManifestPromptPatches(
   const topGaps = gaps.slice(0, max);
 
   if (!topGaps.length) {
-    return { accepted: [], rejected: [] };
+    return {
+      accepted: [],
+      rejected: [],
+      diagnostics: { gapsAnalyzed: [], rawSuggestionCount: 0, unknownSectionIds: [] },
+    };
   }
 
   const gapBrief = topGaps.map((row) => {
-    const currentRule =
-      extractChartTableCell(manifestContent, row.id) ?? "(row not found)";
+    const rule = extractPromptRule(manifestContent, row.id);
     return {
       id: row.id,
       title: MANIFEST_SECTION_TITLES[row.id],
-      currentRule,
+      currentRule: rule.text,
+      promptTarget: rule.target,
       gold: row.gold,
       ai: row.ai,
       overlap: Math.round(overlapRatio(row.gold, row.ai) * 100),
@@ -201,21 +279,21 @@ export async function suggestManifestPromptPatches(
   const system = [
     "You write INSTRUCTION RULES for manifest.md — not manifestation report prose.",
     "",
-    "The chart table cell tells the AI HOW to use BaZi data. It must:",
-    "- Use imperatives (List, Pick, Name, Never, Do not, Must, State, Compare)",
-    "- Reference chart fields (大运, favorability, location analysis, day master, useful god)",
+    "The chart table cell tells the AI HOW to use tri-system data (八字 + 西方 + 吠陀). It must:",
+    "- Use imperatives (List, Pick, Name, Never, Do not, Must, State, Cross-reference, Synthesize)",
+    "- Reference chart fields from BaZi, Western, and Vedic appendices",
     "- NEVER be copy-paste from Ta gold or AI report output",
-    "- NEVER start with 'Your chart...' or 'At 28 you...' — that is user-facing report text",
+    "- NEVER start with user-facing scene prose — that is report text, not instructions",
     "",
     "Return ONLY valid JSON:",
     JSON.stringify(
       {
         suggestions: [
           {
-            reportSection: "peak_hook",
+            reportSection: "peak_era",
             promptTarget: "chart_table_row",
             suggestedText:
-              "List every 大运 period. Pick peak from strongest favorable period for day master. Do not use current 大运 as peak if unfavorable. Name peak age as midpoint of that period.",
+              "Run STEP 1–5 synthesis. State age range + peak year from Vedic Dasha verified by BaZi 用神大运. Include % unlocked and gap-closers. Never say 'you will peak at X'.",
             rationale: "why this instruction closes the gap",
             confidence: "high",
             aiMistake: "one line: what AI report did wrong",
@@ -228,8 +306,9 @@ export async function suggestManifestPromptPatches(
     ),
     "",
     "Rules:",
+    "- reportSection MUST be one of: peak_era, personality, temperament, home_city, wealth, career, partner, spirit, misunderstood, ideal_day",
     "- One suggestion per reportSection listed in the user message",
-    "- suggestedText replaces ONLY the chart table cell (instruction text)",
+    "- suggestedText replaces the chart table cell OR § section spec instructions — write imperative rules, not report prose",
     "- Do NOT invert chart logic (never favorable→unfavorable)",
     "- Do NOT include markdown headers or table pipes",
   ].join("\n");
@@ -241,8 +320,10 @@ export async function suggestManifestPromptPatches(
         [
           `### ${g.title} (${g.id}) · overlap ${g.overlap}%`,
           "",
-          "CURRENT manifest.md chart table cell:",
-          g.currentRule,
+          `CURRENT manifest.md (${g.promptTarget}):`,
+          g.currentRule.length > 1400
+            ? g.currentRule.slice(0, 1400) + "\n…(truncated for suggester context)"
+            : g.currentRule,
           "",
           "AI mistake (report output):",
           g.ai.slice(0, 400) + (g.ai.length > 400 ? "…" : ""),
@@ -256,7 +337,9 @@ export async function suggestManifestPromptPatches(
     "=== CHART NOTES ===",
     JSON.stringify(input.chartNotes ?? {}, null, 2),
     "",
-    "Write improved INSTRUCTION rules for each section's chart table cell.",
+    "Write improved INSTRUCTION rules for each section listed.",
+    "",
+    "For personality (性格与心态): suggest edits to § section spec **Output structure** — must enforce labeled blocks (八字的角度 / 西方星盘的角度 / 印度星盘的角度 + 4 labeled subsections). Never suggest collapsing to 2–3 paragraphs.",
   ].join("\n");
 
   const registry = getProviderRegistry();
@@ -287,18 +370,41 @@ export async function suggestManifestPromptPatches(
 
   const accepted: PromptPatchSuggestion[] = [];
   const rejected: RejectedSuggestion[] = [];
+  const unknownSectionIds: string[] = [];
   const gapById = new Map(topGaps.map((g) => [g.id, g]));
 
   for (const raw of parsed.suggestions ?? []) {
-    const sectionId = raw.reportSection as ManifestSectionId;
-    if (!MANIFEST_REPORT_SECTIONS.includes(sectionId)) continue;
+    const suggestedText = (raw.suggestedText ?? "").trim();
+    if (!suggestedText) {
+      rejected.push({
+        reportSection: "peak_era",
+        suggestedText: "(empty)",
+        reason: "Missing suggestedText.",
+      });
+      continue;
+    }
+
+    const sectionId = normalizeReportSectionId(raw.reportSection ?? "");
+    if (!sectionId) {
+      unknownSectionIds.push(String(raw.reportSection ?? "(missing)"));
+      continue;
+    }
 
     const gap = gapById.get(sectionId);
-    const currentText =
-      extractChartTableCell(manifestContent, sectionId) ?? "(not found in manifest.md)";
+    if (!gap) {
+      rejected.push({
+        reportSection: sectionId,
+        suggestedText: raw.suggestedText,
+        reason: "Section not in current gap list — skipped.",
+      });
+      continue;
+    }
+
+    const rule = extractPromptRule(manifestContent, sectionId);
+    const currentText = rule.text;
 
     const validation = validateSuggestedInstruction(
-      raw.suggestedText,
+      suggestedText,
       gap?.gold ?? "",
       gap?.ai ?? "",
     );
@@ -306,16 +412,16 @@ export async function suggestManifestPromptPatches(
     if (!validation.valid) {
       rejected.push({
         reportSection: sectionId,
-        suggestedText: raw.suggestedText,
+        suggestedText,
         reason: validation.reason ?? "invalid",
       });
       continue;
     }
 
-    if (raw.suggestedText.trim() === currentText.trim()) {
+    if (suggestedText === currentText.trim()) {
       rejected.push({
         reportSection: sectionId,
-        suggestedText: raw.suggestedText,
+        suggestedText,
         reason: "Identical to current manifest.md rule — no change needed.",
       });
       continue;
@@ -324,9 +430,9 @@ export async function suggestManifestPromptPatches(
     accepted.push({
       reportSection: sectionId,
       reportSectionTitle: MANIFEST_SECTION_TITLES[sectionId],
-      promptTarget: raw.promptTarget ?? "chart_table_row",
+      promptTarget: rule.target,
       currentText,
-      suggestedText: raw.suggestedText.trim(),
+      suggestedText,
       rationale: raw.rationale,
       confidence: raw.confidence,
       aiMistake: raw.aiMistake,
@@ -334,23 +440,74 @@ export async function suggestManifestPromptPatches(
     });
   }
 
-  return { accepted, rejected };
+  for (const unknown of unknownSectionIds) {
+    rejected.push({
+      reportSection: "peak_era",
+      suggestedText: `(unknown id: ${unknown})`,
+      reason: `Invalid reportSection "${unknown}" — use peak_era, personality, etc.`,
+    });
+  }
+
+  return {
+    accepted,
+    rejected,
+    diagnostics: {
+      gapsAnalyzed: gapBrief.map((g) => ({
+        id: g.id,
+        title: g.title,
+        overlap: g.overlap,
+      })),
+      rawSuggestionCount: parsed.suggestions?.length ?? 0,
+      unknownSectionIds,
+    },
+  };
 }
 
 export function formatPromptSuggestionsMarkdown(
   result: SuggestPromptPatchResult,
 ): string {
-  const { accepted, rejected } = result;
+  const { accepted, rejected, diagnostics } = result;
 
   if (!accepted.length && !rejected.length) {
-    return "# Prompt suggestions\n\nNo suggestions — gold/AI gaps too small or missing.\n";
+    const gapLines =
+      diagnostics?.gapsAnalyzed.length
+        ? diagnostics.gapsAnalyzed.map(
+            (g) =>
+              `- **${g.title}** (\`${g.id}\`) — gold/AI overlap **${g.overlap}%**`,
+          )
+        : ["- _(no sections with both gold and AI filled)_"];
+
+    return [
+      "# Prompt suggestions",
+      "",
+      "No accepted or rejected patches this run.",
+      "",
+      "## Likely cause",
+      diagnostics?.rawSuggestionCount === 0
+        ? "The suggester LLM returned **zero** suggestions. Re-run, or edit `manifest.md` manually from `compare.md`."
+        : "Suggestions were returned but **none matched** valid section IDs or failed before validation.",
+      "",
+      "## Gaps analyzed",
+      ...gapLines,
+      "",
+      diagnostics?.unknownSectionIds.length
+        ? `Unknown reportSection ids from LLM: ${diagnostics.unknownSectionIds.join(", ")}`
+        : "",
+      "",
+      "Manual next step: read `compare.md` for peak_era / personality → edit `manifest.md` § blocks or chart table.",
+      "",
+    ]
+      .filter(Boolean)
+      .join("\n");
   }
 
   const acceptedBlocks = accepted.map((s, i) => {
     const location =
-      s.promptTarget === "chart_table_row"
-        ? `\`manifest.md\` → **How to use the chart** → row **${s.reportSectionTitle}**`
-        : `\`manifest.md\` → **Voice (Ta bar)**`;
+      s.promptTarget === "section_spec"
+        ? `\`manifest.md\` → **§${s.reportSectionTitle} — section spec**`
+        : s.promptTarget === "chart_table_row"
+          ? `\`manifest.md\` → **How to use the chart** → row **${s.reportSectionTitle}**`
+          : `\`manifest.md\` → **Voice (Ta bar)**`;
 
     return [
       `## ${i + 1}. ${s.reportSectionTitle} (\`${s.reportSection}\`)`,

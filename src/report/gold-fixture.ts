@@ -2,6 +2,8 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BirthInput } from "../types/birth-input.js";
+import type { SurveyInput } from "../types/survey-input.js";
+import { defaultSurvey } from "../types/survey-input.js";
 import {
   emptyManifestSections,
   MANIFEST_REPORT_SECTIONS,
@@ -21,6 +23,7 @@ export interface GoldFixture {
     name?: string;
   };
   chartVerified?: Record<string, string | number>;
+  survey?: SurveyInput;
   rejectExamples?: string[];
   goldVariations: Array<{
     id: string;
@@ -57,6 +60,10 @@ export function listGoldFixtures(): string[] {
   return readdirSync(FIXTURES_DIR)
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""));
+}
+
+export function fixtureToSurvey(fixture: GoldFixture): SurveyInput {
+  return fixture.survey ?? defaultSurvey();
 }
 
 export function fixtureToBirthInput(fixture: GoldFixture): BirthInput {
