@@ -23,12 +23,11 @@ import {
   buildVedicPersonalitySignals,
 } from "../vedic/personality-signals.js";
 import { computePeakEraSynthesis } from "./peak-synthesis.js";
-import type { PeakEraSynthesis, PeakEraOverrides } from "./peak-synthesis.js";
+import type { PeakEraSynthesis } from "./peak-synthesis.js";
 
 export function buildReportInputBundle(
   birthInput: BirthInput,
   survey: SurveyInput,
-  options: { peakOverrides?: PeakEraOverrides } = {},
 ): ReportInputBundle {
   const chart = generateBaZiChart(birthInput, { mode: "years_ahead", years: 0 });
   const bazi = buildBaZiReportSnapshot(chart);
@@ -54,7 +53,6 @@ export function buildReportInputBundle(
 
   const peakEra = computePeakEraSynthesis(
     { ...partial, peakEra: {} as PeakEraSynthesis, combinedSummary: "" },
-    { overrides: options.peakOverrides },
   );
   const bundle: ReportInputBundle = { ...partial, peakEra, combinedSummary: "" };
   bundle.combinedSummary = buildCombinedChartSummary(bundle);

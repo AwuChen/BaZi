@@ -4,3 +4,5 @@ dist/
 examples/output/
 eval-runs/
 *.local
+*.bak.*
+src/manifestation/prompts/system.md.bak.*

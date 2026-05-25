@@ -12,4 +12,4 @@ To add a type:
 
 1. Add section list in `../sections.ts` → `REPORT_TYPES`
 2. Create prompt file with section-specific tri-system mapping
-3. Tune independently against Ta's gold answers
+3. Regenerate and compare output in prompt-coach

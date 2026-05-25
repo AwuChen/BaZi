@@ -16,6 +16,8 @@ import {
   ChartRequestSchema,
   ChatRequestSchema,
   ReportRequestSchema,
+  PromptCoachChatRequestSchema,
+  PromptCoachApplyRequestSchema,
 } from "./schemas.js";
 import type { PersonaVariantId } from "../types/persona.js";
 import { DEFAULT_TARGET_AGE } from "../types/birth-input.js";
@@ -27,6 +29,12 @@ import {
 } from "../manifestation/sections.js";
 import { generateManifestReport } from "../report/generate-report.js";
 import { MANIFEST_SECTION_TITLES, REPORT_TYPES } from "../report/sections.js";
+import {
+  chatWithPromptCoach,
+  applyPromptPatches,
+  loadSystemPrompt,
+  parseExpertAnnotations,
+} from "../manifestation/prompt-coach/index.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(__dirname, "../../public");
@@ -111,6 +119,51 @@ export function createApp() {
       }
       if (error instanceof LLMProviderError) {
         return c.json({ error: error.message }, 502);
+      }
+      throw error;
+    }
+  });
+
+  app.get("/api/prompt-coach/system", (c) => {
+    return c.json({ systemMarkdown: loadSystemPrompt() });
+  });
+
+  app.post("/api/prompt-coach/chat", async (c) => {
+    try {
+      const body = PromptCoachChatRequestSchema.parse(await c.req.json());
+      const result = await chatWithPromptCoach(
+        body.messages,
+        { reportMarkdown: body.reportMarkdown },
+        {
+          provider: body.provider,
+          model: body.model,
+          maxTokens: body.maxTokens,
+        },
+      );
+      const annotations = parseExpertAnnotations(body.reportMarkdown);
+      return c.json({
+        ...result,
+        annotationCount: annotations.length,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return c.json({ error: error.issues[0]?.message ?? "Invalid request" }, 400);
+      }
+      if (error instanceof LLMProviderError) {
+        return c.json({ error: error.message }, 502);
+      }
+      throw error;
+    }
+  });
+
+  app.post("/api/prompt-coach/apply", async (c) => {
+    try {
+      const body = PromptCoachApplyRequestSchema.parse(await c.req.json());
+      const result = applyPromptPatches(body.patches);
+      return c.json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return c.json({ error: error.issues[0]?.message ?? "Invalid request" }, 400);
       }
       throw error;
     }

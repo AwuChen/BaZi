@@ -23,4 +23,21 @@ export type {
   GenerateManifestationOptions,
   GenerateManifestationResult,
 } from "./types.js";
-export { peakOverridesFromChartVerified } from "./types.js";
+export {
+  chatWithPromptCoach,
+  buildPromptCoachContext,
+  applyPromptPatches,
+  loadSystemPrompt,
+  parseExpertAnnotations,
+  formatAnnotationsForCoach,
+  extractPatchProposal,
+  validateProposal,
+} from "./prompt-coach/index.js";
+export type {
+  ExpertAnnotation,
+  PromptPatch,
+  PromptCoachPatchProposal,
+  PromptCoachChatOptions,
+  PromptCoachChatResult,
+  ApplyPatchesResult,
+} from "./prompt-coach/types.js";

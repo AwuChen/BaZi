@@ -29,9 +29,7 @@ export async function generateManifestReport(
 ): Promise<GenerateReportResult> {
   const reportType: ReportTypeId = options.reportType ?? "manifest";
   const survey = options.survey ?? defaultSurvey();
-  const bundle = buildReportInputBundle(birthInput, survey, {
-    peakOverrides: options.peakOverrides,
-  });
+  const bundle = buildReportInputBundle(birthInput, survey);
   const { content: reportPrompt, file: promptFile } = loadReportPrompt(reportType);
 
   const system = buildFullSystemContent({

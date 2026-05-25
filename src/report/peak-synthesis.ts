@@ -16,77 +16,8 @@ export interface PeakEraSynthesis {
   formattedBlock: string;
 }
 
-export interface PeakEraOverrides {
-  windowStartAge?: number;
-  windowEndAge?: number;
-  goldenStartAge?: number;
-  goldenEndAge?: number;
-  peakYear?: number;
-  peakAge?: number;
-  percentUnlocked?: number;
-}
-
 function birthYearFromAge(currentAge: number, currentYear: number): number {
   return currentYear - currentAge;
-}
-
-function parsePeakYearNote(note: string): { peakYear?: number; peakAge?: number } {
-  const yearMatch = note.match(/(\d{4})/);
-  const ageMatch = note.match(/(\d{1,2})岁/);
-  return {
-    peakYear: yearMatch ? Number(yearMatch[1]) : undefined,
-    peakAge: ageMatch ? Number(ageMatch[1]) : undefined,
-  };
-}
-
-function parseAgeRange(note: string): { start?: number; end?: number } {
-  const match = note.match(/(\d{1,2})\s*[–-]\s*(\d{1,2})/);
-  if (!match) return {};
-  return { start: Number(match[1]), end: Number(match[2]) };
-}
-
-export function peakOverridesFromChartVerified(
-  chartVerified?: Record<string, string | number>,
-): PeakEraOverrides | undefined {
-  if (!chartVerified) return undefined;
-  const overrides: PeakEraOverrides = {};
-
-  const window = parseAgeRange(String(chartVerified.peakWindow ?? ""));
-  if (window.start !== undefined) overrides.windowStartAge = window.start;
-  if (window.end !== undefined) overrides.windowEndAge = window.end;
-
-  const golden = parseAgeRange(String(chartVerified.goldenWindow ?? ""));
-  if (golden.start !== undefined) overrides.goldenStartAge = golden.start;
-  if (golden.end !== undefined) overrides.goldenEndAge = golden.end;
-
-  const peak = parsePeakYearNote(String(chartVerified.peakYear ?? ""));
-  if (peak.peakYear) overrides.peakYear = peak.peakYear;
-  if (peak.peakAge) overrides.peakAge = peak.peakAge;
-
-  const pct = String(chartVerified.percentUnlocked ?? "").match(/(\d{1,2})/);
-  if (pct) overrides.percentUnlocked = Number(pct[1]);
-
-  return Object.keys(overrides).length ? overrides : undefined;
-}
-
-function applyOverrides(
-  base: Omit<PeakEraSynthesis, "formattedBlock">,
-  overrides: PeakEraOverrides | undefined,
-  birthYear: number,
-): Omit<PeakEraSynthesis, "formattedBlock"> {
-  if (!overrides) return base;
-  const merged = { ...base, ...overrides };
-  merged.windowStartYear = birthYear + merged.windowStartAge;
-  merged.windowEndYear = birthYear + merged.windowEndAge;
-  merged.goldenStartYear = birthYear + merged.goldenStartAge;
-  merged.goldenEndYear = birthYear + merged.goldenEndAge;
-  if (overrides.peakYear && !overrides.peakAge) {
-    merged.peakAge = overrides.peakYear - birthYear;
-  }
-  if (overrides.peakAge && !overrides.peakYear) {
-    merged.peakYear = birthYear + overrides.peakAge;
-  }
-  return merged;
 }
 
 /**
@@ -95,10 +26,7 @@ function applyOverrides(
  */
 export function computePeakEraSynthesis(
   bundle: ReportInputBundle,
-  options: {
-    currentYear?: number;
-    overrides?: PeakEraOverrides;
-  } = {},
+  options: { currentYear?: number } = {},
 ): PeakEraSynthesis {
   const currentYear = options.currentYear ?? new Date().getFullYear();
   const birthYear = birthYearFromAge(bundle.currentAge, currentYear);
@@ -146,24 +74,20 @@ export function computePeakEraSynthesis(
     windowStartAge <= bundle.currentAge + 2 &&
     Boolean(western.plutoAquariusTransit);
 
-  const base = applyOverrides(
-    {
-      windowStartAge,
-      windowEndAge,
-      windowStartYear: birthYear + windowStartAge,
-      windowEndYear: birthYear + windowEndAge,
-      goldenStartAge,
-      goldenEndAge,
-      goldenStartYear: birthYear + goldenStartAge,
-      goldenEndYear: birthYear + goldenEndAge,
-      peakYear,
-      peakAge,
-      percentUnlocked,
-      triSystemResonance,
-    },
-    options.overrides,
-    birthYear,
-  );
+  const base = {
+    windowStartAge,
+    windowEndAge,
+    windowStartYear: birthYear + windowStartAge,
+    windowEndYear: birthYear + windowEndAge,
+    goldenStartAge,
+    goldenEndAge,
+    goldenStartYear: birthYear + goldenStartAge,
+    goldenEndYear: birthYear + goldenEndAge,
+    peakYear,
+    peakAge,
+    percentUnlocked,
+    triSystemResonance,
+  };
 
   const formattedBlock = formatPeakBlock({
     ...base,

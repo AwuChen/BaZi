@@ -2,22 +2,21 @@
 
 BaZi-powered **future self** product. Branch **`report-prompt`**: DOB → chart → **manifest report** (tune one system prompt file).
 
-## Manifest report (v3.2)
+## Manifestation report (primary)
 
 ```
-DOB + survey → 八字 + Western + Vedic → LLM + manifest.md → 10 sections
+DOB + survey → 八字 + Western + Vedic → LLM + system.md → 10 sections
 ```
 
 | Doc | Purpose |
 |-----|---------|
-| [docs/REPORT_SECTIONS.md](docs/REPORT_SECTIONS.md) | Section titles + improvement loop |
-| [docs/gold-reports/README.md](docs/gold-reports/README.md) | **ref-001** gold fixture + compare workflow |
-| [src/report/prompts/manifest.md](src/report/prompts/manifest.md) | **Edit this** — tri-system 全盛时期 prompt |
+| [docs/REPORT_SECTIONS.md](docs/REPORT_SECTIONS.md) | Section titles + prompt-coach workflow |
+| [src/manifestation/prompts/system.md](src/manifestation/prompts/system.md) | **Edit via prompt-coach** — tri-system 全盛时期 prompt |
 
 ```bash
-npm run verify                    # ref-001 pillars: 丁丑 壬子 丙午 丙申
-npm run compare -- ref-001        # AI vs Ta gold → eval-runs/ref-001/latest/compare.md
-npm run report -- --dob 1997-12-30 --time 15:29 --place Taipei --gender male
+npm run verify
+npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female --out report.md
+npm run prompt-coach -- --report report.md
 ```
 
 ---

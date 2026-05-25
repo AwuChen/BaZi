@@ -3,7 +3,6 @@ import type { BirthInput } from "../../types/birth-input.js";
 import type { VedicChartSnapshot } from "../../vedic/chart-builder.js";
 import { buildBaZiPersonalitySignals } from "../../bazi/personality-signals.js";
 import type {
-  GenerateManifestationOptions,
   PeakEraSynthesis,
   SystemPeakWindow,
 } from "../types.js";
@@ -289,7 +288,6 @@ export function synthesizePeakEra(
   input: BirthInput,
   chart: BaZiChart,
   vedic: VedicChartSnapshot,
-  options: GenerateManifestationOptions = {},
   now: Date = new Date(),
 ): PeakEraSynthesis {
   const birthYear = Number(chart.meta.birthLocal.slice(0, 4));
@@ -340,22 +338,6 @@ export function synthesizePeakEra(
     systemWindows: [vedicWindow, baziWindow, westernWindow],
     narrativeBrief: "",
   };
-
-  if (options.peakOverrides) {
-    const o = options.peakOverrides;
-    Object.assign(base, o);
-    if (o.ageStart !== undefined) base.yearStart = birthYear + o.ageStart;
-    if (o.ageEnd !== undefined) base.yearEnd = birthYear + o.ageEnd;
-    if (o.goldenAgeStart !== undefined) {
-      base.goldenYearStart = birthYear + o.goldenAgeStart;
-    }
-    if (o.goldenAgeEnd !== undefined) {
-      base.goldenYearEnd = birthYear + o.goldenAgeEnd;
-    }
-    if (o.percentComplete !== undefined) {
-      base.percentComplete = o.percentComplete;
-    }
-  }
 
   base.narrativeBrief = buildNarrativeBrief(
     base,

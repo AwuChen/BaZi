@@ -22,7 +22,6 @@ export function buildManifestationBundle(
     birthInput,
     charts.bazi,
     charts.vedic,
-    options,
     now,
   );
   const signals = buildCategorySignals(birthInput, charts, peak, survey);

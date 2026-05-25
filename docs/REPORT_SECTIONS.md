@@ -1,16 +1,15 @@
-# Manifest Report — Section Titles (v3.2)
+# Manifest Report — Section Titles
 
-> Branch: `v3.2` · Flow: **DOB + survey → tri-system charts → AI report**  
-> Tune output by editing **`src/report/prompts/manifest.md`** only.
+> Flow: **DOB + survey → tri-system charts → AI report → expert review → prompt coach**
 
 ## Pipeline
 
 ```
 Birth input + survey
     → 八字 + 西方占星 + 吠陀占星 (structured appendix)
-    → manifest.md system prompt
+    → system.md (manifestation) or manifest.md (legacy)
     → LLM fills 10 sections (Intro + A–I)
-    → compare to Ta's gold · edit prompt · repeat
+    → expert annotates report · prompt-coach · /apply on system.md
 ```
 
 ## Section titles (fixed order)
@@ -30,27 +29,25 @@ Birth input + survey
 
 ## Prompt files
 
-| Type | File | When to use |
-|------|------|-------------|
-| `manifest` | `src/report/prompts/manifest.md` | v3.2 tri-system 全盛时期 report |
+| Pipeline | File |
+|----------|------|
+| **Manifestation (primary)** | `src/manifestation/prompts/system.md` |
+| Legacy v3.2 | `src/report/prompts/manifest.md` |
 
 ## Commands
 
 ```bash
 npm run verify
-npm run compare -- ref-001
-npm run compare -- ref-001 --suggest
-npm run report -- --fixture ref-001
-npm run report -- --dob 1997-12-30 --time 15:29 --place Taipei --gender male
+npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female --out report.md
+npm run prompt-coach -- --report report.md
 ```
 
-## Improving accuracy
+## Improving quality
 
-1. Ta writes gold for one DOB (all 10 sections) in `docs/gold-reports/fixtures/`.
-2. Run `npm run compare -- ref-001`.
-3. Diff section by section in `eval-runs/ref-001/latest/compare.md`.
-4. Edit **`manifest.md`** — especially the "How to use the chart" table and Voice rules.
-5. Optional: `--suggest` for AI-proposed instruction patches.
-6. Re-run until pass gate (overall ≥ 4, no section ≤ 2).
+1. Generate a report (`npm run manifestation`).
+2. Annotate inline: `[EXPERT: section I needs more sensory detail]`.
+3. Run `npm run prompt-coach -- --report report.md` — chat, then `/propose`.
+4. Review validated patches, `/apply` to update `system.md`.
+5. Regenerate and repeat.
 
 No fine-tuning weights — the system prompt **is** the product config.

@@ -1,5 +1,5 @@
 /**
- * Manifest report sections — fixed titles for AI output and gold comparison.
+ * Manifest report sections — fixed titles for AI output.
  * v3.2: Intro + 9 categories (A–I), tri-system (八字 + 西方 + 吠陀).
  */
 
