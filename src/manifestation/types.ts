@@ -1,5 +1,6 @@
 import type { BirthInput } from "../types/birth-input.js";
 import type { SurveyInput } from "../types/survey-input.js";
+import type { LLMUsageCost } from "../llm/usage-cost.js";
 import type { BaZiChart } from "../types/chart.js";
 import type { WesternChartSnapshot } from "../western/chart-builder.js";
 import type { VedicChartSnapshot } from "../vedic/chart-builder.js";
@@ -106,4 +107,9 @@ export interface GenerateManifestationResult {
   provider: string;
   model: string;
   meta: ManifestationBundle["meta"];
+  usage: LLMUsageCost;
+  promptChars: {
+    system: number;
+    user: number;
+  };
 }

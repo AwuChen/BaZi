@@ -38,7 +38,7 @@ Birth input + survey
 
 ```bash
 npm run verify
-npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female --out report.md
+npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female --survey examples/survey.json --out report.md
 npm run prompt-coach -- --report report.md
 ```
 

@@ -1,5 +1,7 @@
 import { buildFullSystemContent } from "../llm/assemble.js";
 import { getProviderRegistry } from "../llm/providers/index.js";
+import { buildUsageCost } from "../llm/usage-cost.js";
+import type { LLMUsageCost } from "../llm/usage-cost.js";
 import type { BirthInput } from "../types/birth-input.js";
 import { buildManifestationBundle } from "./bundle.js";
 import {
@@ -43,26 +45,39 @@ export async function generateManifestationReport(
 
   const registry = getProviderRegistry();
   const { provider, model } = registry.resolveDefaults(options.provider);
+  const resolvedModel = options.model ?? model;
+  const userMessage = buildUserMessage(bundle);
 
   const result = await registry.complete({
     provider,
-    model: options.model ?? model,
+    model: resolvedModel,
     maxTokens: 16384,
     chat: {
       system,
-      messages: [{ role: "user", content: buildUserMessage(bundle) }],
+      messages: [{ role: "user", content: userMessage }],
     },
   });
 
   const sections = parseManifestationReport(result.content);
   const rawMarkdown = sectionsToMarkdown(sections);
+  const usage: LLMUsageCost = buildUsageCost(
+    result.provider,
+    result.model,
+    result.usage,
+    { system, userMessage, outputText: result.content },
+  );
 
   return {
     sections,
     rawMarkdown,
     peak: bundle.peak,
-    provider,
-    model: options.model ?? model,
+    provider: result.provider,
+    model: result.model,
     meta: bundle.meta,
+    usage,
+    promptChars: {
+      system: system.length,
+      user: userMessage.length,
+    },
   };
 }

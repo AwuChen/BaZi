@@ -1,4 +1,5 @@
 import type { SurveyInput } from "../types/survey-input.js";
+import type { LLMUsageCost } from "../llm/usage-cost.js";
 import type { ManifestSectionId, ManifestSections, ReportTypeId } from "./sections.js";
 
 export interface GenerateReportOptions {
@@ -20,7 +21,11 @@ export interface GenerateReportResult {
   };
   provider: string;
   model: string;
-  usage?: { inputTokens?: number; outputTokens?: number };
+  usage: LLMUsageCost;
+  promptChars: {
+    system: number;
+    user: number;
+  };
 }
 
 export interface ReportApiResponse {

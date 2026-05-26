@@ -15,7 +15,7 @@ DOB + survey → 八字 + Western + Vedic → LLM + system.md → 10 sections
 
 ```bash
 npm run verify
-npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female --out report.md
+npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female --survey examples/survey.json --out report.md
 npm run prompt-coach -- --report report.md
 ```
 
@@ -42,7 +42,8 @@ cp .env.example .env
 # Add at least one API key (OPENAI_API_KEY or ANTHROPIC_API_KEY)
 
 npm run dev
-# → http://localhost:3000
+# → http://localhost:3000/report   (consumer manifestation report)
+# → http://localhost:3000          (BaZi chat demo)
 ```
 
 ### Flow

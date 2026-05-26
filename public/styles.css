@@ -84,6 +84,15 @@ body {
   color: var(--text-muted);
 }
 
+.header-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.header-link:hover {
+  text-decoration: underline;
+}
+
 .steps {
   display: flex;
   gap: 0.35rem;

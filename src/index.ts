@@ -16,7 +16,15 @@ export {
 export {
   buildFullSystemContent,
   getPromptStats,
+  estimateTokensFromChars,
 } from "./llm/assemble.js";
+export {
+  buildUsageCost,
+  formatUsageCostLine,
+  formatUsageCostDetail,
+  resolveModelPricing,
+} from "./llm/usage-cost.js";
+export type { LLMUsageCost, LLMTokenUsage } from "./llm/usage-cost.js";
 export {
   createChatSession,
   FutureSelfChatSession,

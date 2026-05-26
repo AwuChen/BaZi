@@ -23,6 +23,7 @@ export type {
   GenerateManifestationOptions,
   GenerateManifestationResult,
 } from "./types.js";
+export type { LLMUsageCost } from "../llm/usage-cost.js";
 export {
   chatWithPromptCoach,
   buildPromptCoachContext,

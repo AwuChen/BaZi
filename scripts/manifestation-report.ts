@@ -3,7 +3,7 @@
  * Generate a Manifestation Report (tri-system · 8 categories + peak intro).
  *
  * npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female
- * npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female --out report.md
+ * npm run manifestation -- --dob 1998-02-13 --time 16:25 --place Taipei --gender female --survey examples/survey.json --out report.md
  */
 
 import { writeFileSync } from "node:fs";
@@ -12,6 +12,8 @@ import {
   MANIFESTATION_SECTIONS,
   SECTION_TITLES,
 } from "../src/manifestation/sections.js";
+import { loadSurveyFromPath } from "./load-survey.js";
+import { printReportUsage, writeUsageSidecar } from "./report-usage.js";
 
 function arg(flag: string): string | undefined {
   const i = process.argv.indexOf(flag);
@@ -24,10 +26,20 @@ async function main(): Promise<void> {
   const place = arg("--place");
   const gender = arg("--gender") as "male" | "female" | undefined;
   const name = arg("--name");
+  const surveyPath = arg("--survey");
 
   if (!dob || !place || !gender) {
     console.error(`Usage:
-  npm run manifestation -- --dob YYYY-MM-DD --time HH:MM --place City --gender male|female [--name Name] [--out file.md]
+  npm run manifestation -- --dob YYYY-MM-DD --time HH:MM --place City --gender male|female [--name Name] [--survey survey.json] [--out file.md]
+
+Survey fields (survey.json):
+  biggestConfusion: direction | relationship | money | identity
+  dreamLocation: city | coast | mountains | unsure
+  misunderstoodAbout: string (1-500 chars)
+  biggestFear: string (1-500 chars)
+  peakStillAhead: yes | unsure | no
+
+Example: examples/survey.json
 
 Prompt: src/manifestation/prompts/system.md
 Refine: npm run prompt-coach -- --report report.md
@@ -43,16 +55,21 @@ Refine: npm run prompt-coach -- --report report.md
     name,
   };
 
-  console.log("Generating Manifestation Report (tri-system · 8 categories)…");
-  console.log(`Prompt: src/manifestation/prompts/system.md\n`);
+  const survey = surveyPath ? loadSurveyFromPath(surveyPath) : undefined;
 
-  const result = await generateManifestationReport(birthInput);
+  console.log("Generating Manifestation Report (tri-system · 8 categories)…");
+  console.log(`Prompt: src/manifestation/prompts/system.md`);
+  if (surveyPath) console.log(`Survey: ${surveyPath}`);
+  console.log();
+
+  const result = await generateManifestationReport(birthInput, { survey });
 
   console.log(`Model: ${result.provider}/${result.model}`);
   console.log(`Age: ${result.meta.currentAge}`);
   console.log(
     `Peak: ${result.peak.ageStart}–${result.peak.ageEnd} (${result.peak.yearStart}–${result.peak.yearEnd}) · ${result.peak.percentComplete}%`,
   );
+  printReportUsage(result.usage);
   console.log("═".repeat(60));
 
   for (const id of MANIFESTATION_SECTIONS) {
@@ -63,7 +80,9 @@ Refine: npm run prompt-coach -- --report report.md
   const out = arg("--out");
   if (out) {
     writeFileSync(out, result.rawMarkdown, "utf8");
+    const usagePath = writeUsageSidecar(out, result.usage);
     console.log(`\n\nSaved raw markdown → ${out}`);
+    console.log(`Saved usage/cost → ${usagePath}`);
   }
 }
 

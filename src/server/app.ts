@@ -272,8 +272,14 @@ export function createApp() {
     return c.html(html);
   });
 
+  app.get("/report", (c) => {
+    const html = readFileSync(join(publicDir, "report/index.html"), "utf8");
+    return c.html(html);
+  });
+
   app.use("/app.js", serveStatic({ root: publicDir }));
   app.use("/styles.css", serveStatic({ root: publicDir }));
+  app.use("/report/*", serveStatic({ root: publicDir }));
   app.use("/v2/*", serveStatic({ root: publicDir }));
 
   return app;

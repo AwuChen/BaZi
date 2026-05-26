@@ -1,5 +1,6 @@
 import { buildFullSystemContent } from "../llm/assemble.js";
 import { getProviderRegistry } from "../llm/providers/index.js";
+import { buildUsageCost } from "../llm/usage-cost.js";
 import type { BirthInput } from "../types/birth-input.js";
 import type { SurveyInput } from "../types/survey-input.js";
 import { defaultSurvey } from "../types/survey-input.js";
@@ -39,14 +40,16 @@ export async function generateManifestReport(
 
   const registry = getProviderRegistry();
   const { provider, model } = registry.resolveDefaults(options.provider);
+  const resolvedModel = options.model ?? model;
+  const userMessage = buildUserMessage(bundle);
 
   const result = await registry.complete({
     provider,
-    model: options.model ?? model,
+    model: resolvedModel,
     maxTokens: 8192,
     chat: {
       system,
-      messages: [{ role: "user", content: buildUserMessage(bundle) }],
+      messages: [{ role: "user", content: userMessage }],
     },
   });
 
@@ -57,6 +60,12 @@ export async function generateManifestReport(
       `[report] Missing sections: ${missing.join(", ")} — prompt or model may need tuning`,
     );
   }
+
+  const usage = buildUsageCost(result.provider, result.model, result.usage, {
+    system,
+    userMessage,
+    outputText: result.content,
+  });
 
   return {
     reportType,
@@ -70,6 +79,10 @@ export async function generateManifestReport(
     },
     provider: result.provider,
     model: result.model,
-    usage: result.usage,
+    usage,
+    promptChars: {
+      system: system.length,
+      user: userMessage.length,
+    },
   };
 }
