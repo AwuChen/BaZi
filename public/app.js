@@ -1,23 +1,17 @@
-/** @typedef {{ role: 'user' | 'assistant', content: string }} ChatMessage */
-
 const state = {
   step: 1,
   birthInput: null,
-  targetAgeSpec: { mode: "years_ahead", years: 40 },
-  chartData: null,
-  selectedVariantId: null,
-  providers: [],
-  provider: "openai",
-  model: "gpt-4o-mini",
-  messages: [],
-  chatStarted: false,
+  provider: null,
+  model: null,
+  report: null,
+  generating: false,
 };
 
 const $ = (sel) => document.querySelector(sel);
 
 function showStep(n) {
-  if (n > 1 && !state.chartData) return;
-  if (n > 3 && !state.selectedVariantId) return;
+  if (n > 1 && !state.birthInput) return;
+  if (n === 3 && !state.report && !state.generating) return;
 
   state.step = n;
   document.querySelectorAll(".panel").forEach((panel) => {
@@ -26,36 +20,10 @@ function showStep(n) {
   document.querySelectorAll(".step").forEach((btn) => {
     const step = Number(btn.dataset.step);
     btn.classList.toggle("active", step === n);
-    btn.disabled = step > 1 && !state.chartData;
+    btn.disabled =
+      (step > 1 && !state.birthInput) ||
+      (step === 3 && !state.report && !state.generating);
   });
-}
-
-function getTargetAgeSpec(form) {
-  const mode = form.targetMode.value;
-  if (mode === "absolute") {
-    return { mode: "absolute", age: Number(form.targetAge.value) };
-  }
-  if (mode === "years_custom") {
-    return { mode: "years_ahead", years: Number(form.yearsAhead.value) };
-  }
-  return { mode: "years_ahead", years: 40 };
-}
-
-function readBirthInput(form) {
-  const input = {
-    name: form.name.value.trim() || undefined,
-    birthDate: form.birthDate.value,
-    birthTime: form.birthTime.value,
-    gender: form.gender.value,
-    birthPlace: { nameEn: form.birthPlaceSearch.value.trim() },
-  };
-
-  const hometown = form.hometownSearch.value.trim();
-  if (hometown) {
-    input.hometown = { nameEn: hometown };
-  }
-
-  return input;
 }
 
 async function api(path, body) {
@@ -71,257 +39,161 @@ async function api(path, body) {
   return data;
 }
 
-function renderChart(data) {
-  const { chart } = data;
-  const meta = chart.meta;
-
-  $("#chart-meta").textContent =
-    `Born in ${meta.birthPlace ?? "—"} · age ${meta.currentAge} today → future self at ${meta.targetAge} (≈ ${meta.targetYear}) · true solar time applied`;
-
-  const positions = ["year", "month", "day", "hour"];
-  const labels = { year: "Year 年", month: "Month 月", day: "Day 日", hour: "Hour 時" };
-
-  $("#pillars").innerHTML = chart.pillarReadings
-    .map(
-      (p) => `
-    <div class="pillar">
-      <div class="position">${labels[p.position]}</div>
-      <div class="glyph">${p.stem}${p.branch}</div>
-      <div class="detail">${p.stemElement} · ${p.stemTenGod === "日主" ? "Day Master" : p.stemTenGod}</div>
-    </div>`,
-    )
-    .join("");
-
-  const dm = chart.dayMasterAnalysis;
-  $("#day-master-card").innerHTML = `
-    <h4>Day Master 日主</h4>
-    <p><strong>${dm.dayMaster}</strong> (${dm.dayMasterElement}) — ${dm.strength}</p>
-    <p>用神: ${dm.usefulGod}</p>
-    <p>忌神: ${dm.tabooGod}</p>
-  `;
-
-  const luck = chart.luckCycles.targetPeriod;
-  $("#luck-card").innerHTML = `
-    <h4>Major Luck 大运</h4>
-    <p><strong>${luck.pillar.stemBranch}</strong> (ages ${luck.startAge}–${luck.endAge})</p>
-    <p>${luck.favorability} · ${luck.stemTenGod} / ${luck.branchTenGod}</p>
-  `;
-
-  $("#elements-card").innerHTML = `
-    <h4>Elements 五行</h4>
-    ${chart.elementBalance
-      .map((e) => `<p>${e.element}: ${e.percentage ?? 0}%</p>`)
-      .join("")}
-  `;
-
-  const loc = chart.locationAnalysis;
-  $("#location-card").innerHTML = `
-    <h4>Where you live 居住地</h4>
-    <p class="location-verdict">${loc.verdictSummary}</p>
-    <p class="location-cities">
-      <strong>${loc.primaryCity.nameEn}</strong> (${loc.primaryCity.regionLabel})
-      · ${loc.confidence} confidence<br/>
-      Hometown: ${loc.hometown.nameEn} ·
-      Alternates: ${loc.alternateCities.map((c) => c.nameEn).join(", ")}
-    </p>
-  `;
-
-  $("#chart-summary").textContent = chart.chartSummary;
+function readBirthInput(form) {
+  return {
+    name: form.name.value.trim() || undefined,
+    birthDate: form.birthDate.value,
+    birthTime: form.birthTime.value,
+    gender: form.gender.value,
+    birthPlace: { nameEn: form.birthPlaceSearch.value.trim() },
+  };
 }
 
-function renderVariants(data) {
-  const primaryIds = new Set([
-    data.primaryVariants.best,
-    data.primaryVariants.worst,
-  ]);
-
-  const renderOption = (v) => `
-    <label class="variant-option ${state.selectedVariantId === v.id ? "selected" : ""}">
-      <input type="radio" name="variant" value="${v.id}" ${state.selectedVariantId === v.id ? "checked" : ""} />
-      <div class="label-row">
-        <strong>${v.label}</strong>
-        <span class="cn">${v.labelChinese}</span>
-      </div>
-      <p>${v.description}</p>
-    </label>`;
-
-  $("#primary-variants").innerHTML = data.variants
-    .filter((v) => primaryIds.has(v.id))
-    .map(renderOption)
-    .join("");
-
-  $("#aspect-variants").innerHTML = data.variants
-    .filter((v) => !primaryIds.has(v.id))
-    .map(renderOption)
-    .join("");
-
-  document.querySelectorAll(".variant-option").forEach((el) => {
-    el.addEventListener("click", () => {
-      state.selectedVariantId = el.querySelector("input").value;
-      document.querySelectorAll(".variant-option").forEach((o) =>
-        o.classList.toggle("selected", o.querySelector("input").value === state.selectedVariantId),
-      );
-      $("#start-chat-btn").disabled = false;
-    });
-  });
-
-  if (!state.selectedVariantId) {
-    state.selectedVariantId = data.primaryVariants.best;
-    $("#start-chat-btn").disabled = false;
-    document.querySelector(`.variant-option input[value="${state.selectedVariantId}"]`)
-      ?.closest(".variant-option")
-      ?.classList.add("selected");
-  }
-}
-
-async function loadProviders() {
-  const data = await api("/api/providers");
-  state.providers = data.providers;
-  state.provider = data.defaults.provider;
-  state.model = data.defaults.model;
-
-  const providerSelect = $("#provider-select");
-  providerSelect.innerHTML = data.providers
-    .map(
-      (p) =>
-        `<option value="${p.id}" ${p.id === state.provider ? "selected" : ""}>${p.name}${p.configured ? "" : " (no API key)"}</option>`,
-    )
-    .join("");
-
-  updateModelSelect();
-  updateProviderStatus();
-}
-
-function updateModelSelect() {
-  const provider = state.providers.find((p) => p.id === state.provider);
-  const modelSelect = $("#model-select");
-  if (!provider) return;
-
-  modelSelect.innerHTML = provider.models
-    .map((m) => `<option value="${m.id}" ${m.id === state.model ? "selected" : ""}>${m.label}</option>`)
-    .join("");
-
-  if (!provider.models.some((m) => m.id === state.model)) {
-    state.model = provider.models[0]?.id ?? state.model;
-    modelSelect.value = state.model;
-  }
-}
-
-function updateProviderStatus() {
-  const provider = state.providers.find((p) => p.id === state.provider);
-  const el = $("#provider-status");
-  if (!provider?.configured) {
-    el.textContent = "⚠ API key not set — add to .env";
-    el.className = "provider-status warn";
-  } else {
-    el.textContent = "✓ Ready";
-    el.className = "provider-status ok";
-  }
-}
-
-function renderChatHeader() {
-  const variant = state.chartData?.variants.find((v) => v.id === state.selectedVariantId);
-  $("#chat-title").textContent = variant?.label ?? "Future self";
-  $("#chat-subtitle").textContent = variant?.description ?? "";
-  $("#chat-meta").textContent = `${state.provider} · ${state.model}`;
-}
-
-function appendMessage(role, content, extraClass = "") {
-  const window = $("#chat-window");
-  const div = document.createElement("div");
-  div.className = `message ${role} ${extraClass}`.trim();
-  div.innerHTML = `<div class="role">${role === "user" ? "You" : "Future you"}</div>${escapeHtml(content)}`;
-  window.appendChild(div);
-  window.scrollTop = window.scrollHeight;
-  return div;
+function readSurvey(form) {
+  return {
+    biggestConfusion: form.biggestConfusion.value,
+    dreamLocation: form.dreamLocation.value,
+    misunderstoodAbout: form.misunderstoodAbout.value.trim(),
+    biggestFear: form.biggestFear.value.trim(),
+    peakStillAhead: form.peakStillAhead.value,
+  };
 }
 
 function escapeHtml(text) {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\n/g, "<br>");
+    .replace(/>/g, "&gt;");
 }
 
-async function sendChat(content) {
-  const errorEl = $("#chat-error");
-  errorEl.hidden = true;
+function inlineMarkdown(text) {
+  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
 
-  state.messages.push({ role: "user", content });
-  appendMessage("user", content);
+function paragraphize(text) {
+  return text
+    .trim()
+    .split(/\n{2,}/)
+    .map((block) => {
+      const trimmed = block.trim();
+      if (!trimmed) return "";
+      if (trimmed === "---") return "<hr />";
+      return `<p>${inlineMarkdown(trimmed.replace(/\n/g, "<br />"))}</p>`;
+    })
+    .join("");
+}
 
-  const loading = appendMessage("assistant", "Thinking…", "loading");
-  $("#send-btn").disabled = true;
+function renderReportMarkdown(markdown) {
+  return markdown
+    .split(/^### /m)
+    .filter(Boolean)
+    .map((chunk) => {
+      const newline = chunk.indexOf("\n");
+      const title = newline === -1 ? chunk.trim() : chunk.slice(0, newline).trim();
+      const body = newline === -1 ? "" : chunk.slice(newline + 1);
+      return `
+        <section class="report-section">
+          <h3>${escapeHtml(title)}</h3>
+          <div class="report-body">${paragraphize(body)}</div>
+        </section>`;
+    })
+    .join("");
+}
 
-  try {
-    const data = await api("/api/chat", {
-      birthInput: state.birthInput,
-      variantId: state.selectedVariantId,
-      targetAgeSpec: state.targetAgeSpec,
-      provider: state.provider,
-      model: state.model,
-      messages: state.messages,
-    });
+function formatUsage(usage) {
+  if (!usage) return "";
+  const cost =
+    usage.costUsd == null ? "" : ` · $${usage.costUsd.toFixed(4)}`;
+  return `${usage.totalTokens.toLocaleString()} tokens${cost}`;
+}
 
-    loading.remove();
-    state.messages.push({ role: "assistant", content: data.reply });
-    appendMessage("assistant", data.reply);
+function showLoading(show) {
+  $("#loading-panel").hidden = !show;
+  $("#report-document").hidden = show || !state.report;
+  $("#usage-card").hidden = show || !state.report?.usage;
+}
 
-    if (data.usage) {
-      $("#chat-meta").textContent =
-        `${data.provider} · ${data.model} · ${data.usage.inputTokens ?? "?"} in / ${data.usage.outputTokens ?? "?"} out`;
-    }
-  } catch (err) {
-    loading.remove();
-    errorEl.textContent = err.message;
-    errorEl.hidden = false;
-    state.messages.pop();
-  } finally {
-    $("#send-btn").disabled = false;
+function renderReport(report) {
+  state.report = report;
+  const peak = report.peak;
+  const parts = [
+    report.meta?.name,
+    `${report.meta?.currentAge ?? "?"} 岁`,
+    peak ? `全盛 ${peak.ageStart}–${peak.ageEnd} 岁` : null,
+  ].filter(Boolean);
+
+  $("#report-meta").textContent = parts.join(" · ");
+  $("#report-document").innerHTML = renderReportMarkdown(report.rawMarkdown);
+  $("#usage-line").textContent = formatUsage(report.usage);
+  $("#download-btn").disabled = false;
+  showLoading(false);
+}
+
+async function loadDefaults() {
+  const data = await api("/api/providers");
+  state.provider = data.defaults.provider;
+  state.model = data.defaults.model;
+  const configured = data.providers.find((p) => p.id === state.provider)?.configured;
+  if (!configured) {
+    throw new Error("服务未配置 AI API Key，请联系管理员。");
   }
 }
 
-async function startChat() {
-  state.provider = $("#provider-select").value;
-  state.model = $("#model-select").value;
-  state.messages = [];
-  state.chatStarted = false;
-  $("#chat-window").innerHTML = "";
-  renderChatHeader();
-  showStep(4);
-
-  await sendChat("Introduce yourself as my future self on this path. Who did you become?");
-  state.chatStarted = true;
+async function loadCitySuggestions() {
+  const data = await api("/api/cities?q=");
+  $("#city-list").innerHTML = data.cities
+    .map((city) => `<option value="${city.nameEn}"></option>`)
+    .join("");
 }
 
-// Event listeners
-$("#birth-form").addEventListener("submit", async (e) => {
+$("#birth-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  const form = e.target;
   const errorEl = $("#step-1-error");
   errorEl.hidden = true;
-  $("#generate-btn").disabled = true;
-  $("#generate-btn").textContent = "Calculating…";
-
   try {
+    const form = e.target;
+    if (!form.birthPlaceSearch.value.trim()) throw new Error("请填写出生地点");
     state.birthInput = readBirthInput(form);
-    state.targetAgeSpec = getTargetAgeSpec(form);
-
-    state.chartData = await api("/api/chart", {
-      birthInput: state.birthInput,
-      targetAgeSpec: state.targetAgeSpec,
-    });
-
-    renderChart(state.chartData);
-    renderVariants(state.chartData);
     showStep(2);
   } catch (err) {
     errorEl.textContent = err.message;
     errorEl.hidden = false;
+  }
+});
+
+$("#survey-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errorEl = $("#step-2-error");
+  errorEl.hidden = true;
+
+  const btn = $("#generate-btn");
+  btn.disabled = true;
+  btn.textContent = "生成中…";
+  state.generating = true;
+  state.report = null;
+
+  showStep(3);
+  showLoading(true);
+  $("#download-btn").disabled = true;
+
+  try {
+    const data = await api("/api/report", {
+      birthInput: state.birthInput,
+      survey: readSurvey(e.target),
+      provider: state.provider,
+      model: state.model,
+    });
+    renderReport(data.report);
+  } catch (err) {
+    showLoading(false);
+    showStep(2);
+    errorEl.textContent = err.message;
+    errorEl.hidden = false;
   } finally {
-    $("#generate-btn").disabled = false;
-    $("#generate-btn").textContent = "Generate BaZi chart";
+    state.generating = false;
+    btn.disabled = false;
+    btn.textContent = "生成报告";
+    showStep(state.step);
   }
 });
 
@@ -334,44 +206,28 @@ $("#step-nav").addEventListener("click", (e) => {
   if (btn && !btn.disabled) showStep(Number(btn.dataset.step));
 });
 
-$("#provider-select").addEventListener("change", (e) => {
-  state.provider = e.target.value;
-  updateModelSelect();
-  updateProviderStatus();
+$("#download-btn").addEventListener("click", () => {
+  if (!state.report?.rawMarkdown) return;
+  const blob = new Blob([state.report.rawMarkdown], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "futureyou-report.md";
+  a.click();
+  URL.revokeObjectURL(url);
 });
 
-$("#start-chat-btn").addEventListener("click", startChat);
-
-$("#chat-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const input = $("#chat-input");
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = "";
-  await sendChat(text);
-});
-
-loadProviders().catch(console.error);
-
-async function loadCitySuggestions() {
-  const data = await api("/api/cities?q=");
-  const list = $("#city-list");
-  list.innerHTML = data.cities
+document.querySelector("[name=birthPlaceSearch]")?.addEventListener("input", async (e) => {
+  const q = e.target.value.trim();
+  if (q.length < 2) return;
+  const data = await api(`/api/cities?q=${encodeURIComponent(q)}`);
+  $("#city-list").innerHTML = data.cities
     .map((city) => `<option value="${city.nameEn}"></option>`)
     .join("");
-}
+});
 
-const hometownInput = document.querySelector("[name=hometownSearch]");
-const birthPlaceInput = document.querySelector("[name=birthPlaceSearch]");
-for (const input of [birthPlaceInput, hometownInput].filter(Boolean)) {
-  input.addEventListener("input", async () => {
-    const q = input.value.trim();
-    if (q.length < 2) return;
-    const data = await api(`/api/cities?q=${encodeURIComponent(q)}`);
-    $("#city-list").innerHTML = data.cities
-      .map((city) => `<option value="${city.nameEn}"></option>`)
-      .join("");
-  });
-}
-
+loadDefaults().catch((err) => {
+  $("#step-1-error").textContent = err.message;
+  $("#step-1-error").hidden = false;
+});
 loadCitySuggestions().catch(console.error);

@@ -42,16 +42,16 @@ cp .env.example .env
 # Add at least one API key (OPENAI_API_KEY or ANTHROPIC_API_KEY)
 
 npm run dev
-# → http://localhost:3000/report   (consumer manifestation report)
-# → http://localhost:3000          (BaZi chat demo)
+# → http://localhost:3000
 ```
 
 ### Flow
 
-1. **Birth** — enter DOB, time, location, target age
-2. **Chart** — review Four Pillars, 用神/忌神, 大运
-3. **Path** — pick future-self variant + swap LLM provider/model
-4. **Chat** — talk to your future self (full system prompt on every request)
+1. **出生** — DOB, time, city, gender
+2. **问卷** — 5 calibration questions
+3. **报告** — tri-system 全盛时期 report (download Markdown)
+
+Model/provider comes from `.env` (`LLM_PROVIDER`, `ANTHROPIC_MODEL`, etc.) — not exposed in the consumer UI.
 
 ### API endpoints
 
@@ -59,10 +59,9 @@ npm run dev
 |--------|------|---------|
 | `GET` | `/api/health` | Health check |
 | `GET` | `/api/providers` | List OpenAI/Anthropic models + config status |
-| `POST` | `/api/chart` | Generate BaZi chart + variant list |
-| `POST` | `/api/chat` | Send message, get LLM reply |
-
-Provider swapping is built in — pick OpenAI or Anthropic in the UI to compare models side by side.
+| `POST` | `/api/report` | Generate manifestation report |
+| `POST` | `/api/chart` | BaZi chart (library/API) |
+| `POST` | `/api/chat` | Future-self chat (library/API) |
 
 ## Quick start (library only)
 
