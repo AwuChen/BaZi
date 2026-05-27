@@ -1,7 +1,9 @@
 import type { BaZiChart } from "../../types/chart.js";
 import type { BirthInput } from "../../types/birth-input.js";
+import type { SurveyInput } from "../../types/survey-input.js";
+import type { BaZiReportSnapshot } from "../../bazi/report-extras.js";
+import type { WesternChartSnapshot } from "../../western/chart-builder.js";
 import type { VedicChartSnapshot } from "../../vedic/chart-builder.js";
-import { buildBaZiPersonalitySignals } from "../../bazi/personality-signals.js";
 import type {
   PeakEraSynthesis,
   SystemPeakWindow,
@@ -9,6 +11,7 @@ import type {
 import { analyzeBaZiPeak } from "./bazi.js";
 import { analyzeWesternPeak } from "./western.js";
 import { analyzeVedicPeak } from "./vedic.js";
+import { buildGapActions } from "./gap-actions.js";
 
 function overlapYears(
   a: { start: number; end: number },
@@ -156,72 +159,6 @@ function computePercentComplete(
   return Math.min(48, Math.max(5, Math.round(progress * 45 + 5)));
 }
 
-function countTenGods(chart: BaZiChart): Map<string, number> {
-  const counts = new Map<string, number>();
-  const bump = (god: string) => counts.set(god, (counts.get(god) ?? 0) + 1);
-  for (const reading of chart.pillarReadings) {
-    if (reading.stemTenGod !== "日主") bump(reading.stemTenGod);
-    for (const hidden of reading.hiddenStems) bump(hidden.tenGod);
-  }
-  return counts;
-}
-
-function buildGapActions(chart: BaZiChart): string[] {
-  const personality = buildBaZiPersonalitySignals(chart);
-  const counts = countTenGods(chart);
-  const actions: string[] = [];
-
-  const officer = (counts.get("正官") ?? 0) + (counts.get("七殺") ?? 0);
-  if (officer >= 2 || personality.officerNote.includes("透")) {
-    actions.push(
-      "减少对外部评价系统的内耗 — 把能量从「维护形象」转向「真正创造」",
-    );
-  }
-
-  const output = (counts.get("食神") ?? 0) + (counts.get("傷官") ?? 0);
-  if (output >= 1) {
-    actions.push(
-      "让「表达/创意」成为主线，而不是等「足够专业」才允许自己输出",
-    );
-  }
-
-  if (personality.strength.includes("身弱")) {
-    actions.push(
-      "接受「够好就出发」— 在分析完成约七成时行动，用合作放大而非单打独斗",
-    );
-  } else if (personality.strength.includes("身强")) {
-    actions.push(
-      "练习「有选择地退后」— 不是每件事都需要你主导，留白才能看见更大格局",
-    );
-  }
-
-  const currentLuck = chart.luckCycles.periods.find(
-    (p) =>
-      chart.meta.currentAge >= p.startAge &&
-      chart.meta.currentAge <= p.endAge,
-  );
-  if (currentLuck?.favorability === "unfavorable") {
-    actions.push(
-      "当前大运为考验期 — 优先打地基、减损耗，不在错误战场里硬证明",
-    );
-  }
-
-  const resource = (counts.get("正印") ?? 0) + (counts.get("偏印") ?? 0);
-  if (resource >= 2 && actions.length < 3) {
-    actions.push(
-      "把学习/input 变成每日刚需 — 你的能量在输入与消化后才会稳定输出",
-    );
-  }
-
-  if (actions.length < 3) {
-    actions.push(
-      "把标准用在作品上，不用于自我攻击 — 高标准是天赋，内耗是误用",
-    );
-  }
-
-  return [...new Set(actions)].slice(0, 3);
-}
-
 function describeFoundation(
   chart: BaZiChart,
   vedic: VedicChartSnapshot,
@@ -269,7 +206,8 @@ function buildNarrativeBrief(
     `最强单年：${merged.peakYear}年（${merged.peakAge}岁）`,
     `进度约 ${merged.percentComplete}%（基于当前 Mahadasha/大运 → 全盛窗口）`,
     `地基期：${merged.foundationPeriod}`,
-    `Gap actions（来自此命盘结构，非通用模板）：${merged.gapActions.join(" | ")}`,
+    "三件事（预计算 · ①八字 ②西方 ③吠陀+问卷 · LLM 须展开为具体画面，禁止套用通用鸡汤）：",
+    ...merged.gapActions.map((a, i) => `  ${["①", "②", "③"][i]} ${a}`),
   ];
   if (merged.peakPassed && merged.nextWindow) {
     lines.push(
@@ -288,6 +226,11 @@ export function synthesizePeakEra(
   input: BirthInput,
   chart: BaZiChart,
   vedic: VedicChartSnapshot,
+  options: {
+    snapshot: BaZiReportSnapshot;
+    western: WesternChartSnapshot;
+    survey: SurveyInput;
+  },
   now: Date = new Date(),
 ): PeakEraSynthesis {
   const birthYear = Number(chart.meta.birthLocal.slice(0, 4));
@@ -322,19 +265,37 @@ export function synthesizePeakEra(
     }
   }
 
+  const percentComplete = computePercentComplete(
+    currentAge,
+    merged.ageStart,
+    merged.ageEnd,
+    foundationStartAge(chart, vedic),
+  );
+
+  const gapActions = buildGapActions({
+    input,
+    chart,
+    snapshot: options.snapshot,
+    western: options.western,
+    vedic,
+    survey: options.survey,
+    peak: {
+      goldenYearStart: merged.goldenYearStart,
+      goldenYearEnd: merged.goldenYearEnd,
+      peakYear: merged.peakYear,
+      percentComplete,
+      alignment,
+    },
+  });
+
   const base: PeakEraSynthesis = {
     ...merged,
-    percentComplete: computePercentComplete(
-      currentAge,
-      merged.ageStart,
-      merged.ageEnd,
-      foundationStartAge(chart, vedic),
-    ),
+    percentComplete,
     alignment,
     peakPassed,
     nextWindow,
     foundationPeriod: describeFoundation(chart, vedic),
-    gapActions: buildGapActions(chart),
+    gapActions,
     systemWindows: [vedicWindow, baziWindow, westernWindow],
     narrativeBrief: "",
   };
