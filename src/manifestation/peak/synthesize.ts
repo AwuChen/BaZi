@@ -11,7 +11,11 @@ import type {
 import { analyzeBaZiPeak } from "./bazi.js";
 import { analyzeWesternPeak } from "./western.js";
 import { analyzeVedicPeak } from "./vedic.js";
-import { buildGapActions } from "./gap-actions.js";
+import {
+  buildGapActions,
+  buildGapActionClosingGuide,
+  buildGapActionWritingRules,
+} from "./gap-actions.js";
 
 function overlapYears(
   a: { start: number; end: number },
@@ -195,6 +199,7 @@ function buildNarrativeBrief(
   vedic: SystemPeakWindow,
   bazi: SystemPeakWindow,
   western: SystemPeakWindow,
+  survey: SurveyInput,
 ): string {
   const lines = [
     `三系统综合判定（alignment=${merged.alignment}）：`,
@@ -206,8 +211,12 @@ function buildNarrativeBrief(
     `最强单年：${merged.peakYear}年（${merged.peakAge}岁）`,
     `进度约 ${merged.percentComplete}%（基于当前 Mahadasha/大运 → 全盛窗口）`,
     `地基期：${merged.foundationPeriod}`,
-    "三件事（预计算 · ①八字 ②西方 ③吠陀+问卷 · LLM 须展开为具体画面，禁止套用通用鸡汤）：",
-    ...merged.gapActions.map((a, i) => `  ${["①", "②", "③"][i]} ${a}`),
+    buildGapActionWritingRules(),
+    "",
+    "三件事（预计算素材 · 须译成白话行动，不可照抄）：",
+    ...merged.gapActions,
+    "",
+    buildGapActionClosingGuide(survey, merged),
   ];
   if (merged.peakPassed && merged.nextWindow) {
     lines.push(
@@ -305,6 +314,7 @@ export function synthesizePeakEra(
     vedicWindow,
     baziWindow,
     westernWindow,
+    options.survey,
   );
 
   return base;
