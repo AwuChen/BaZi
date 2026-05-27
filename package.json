@@ -6,7 +6,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/copy-assets.mjs",
     "dev": "tsx watch --env-file=.env src/server/index.ts",
     "start": "node --env-file=.env dist/server/index.js",
     "example": "tsx examples/generate-future-self.ts",

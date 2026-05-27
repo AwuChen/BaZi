@@ -32,7 +32,15 @@ async function api(path, body) {
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await res.json();
+  const text = await res.text();
+  let data;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(
+      text?.slice(0, 120) || `Request failed (${res.status})`,
+    );
+  }
   if (!res.ok) {
     throw new Error(data.error ?? data.message ?? `Request failed (${res.status})`);
   }

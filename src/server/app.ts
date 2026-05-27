@@ -120,7 +120,10 @@ export function createApp() {
       if (error instanceof LLMProviderError) {
         return c.json({ error: error.message }, 502);
       }
-      throw error;
+      console.error("[/api/report]", error);
+      const message =
+        error instanceof Error ? error.message : "Report generation failed";
+      return c.json({ error: message }, 500);
     }
   });
 
